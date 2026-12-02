@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dyspozytor — tydzień na platformie</title>
+<style>
+  :root{
+    --bg:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --border:rgba(11,11,11,.10); --accent:#2a78d6; --truth:#e34948;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d0d0d; --card:#1a1a19; --ink:#fff; --ink2:#c3c2b7;
+      --border:rgba(255,255,255,.10); --accent:#3987e5; --truth:#e66767; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:1.35rem;margin:.2rem 0 .1rem}
+  h2{font-size:1.05rem;margin:0 0 6px}
+  .sub{color:var(--ink2);font-size:.92rem;margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:14px;margin-bottom:12px}
+  .muted{color:var(--ink2);font-size:.92rem;margin:4px 0}
+  .role{font-size:1.15rem;font-weight:700;margin:0 0 6px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:10px}
+  .stats div{border:1px solid var(--border);border-radius:10px;padding:6px 2px}
+  .stats b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+  .stats span{font-size:.72rem;color:var(--ink2)}
+  .push{border-left:4px solid var(--accent);background:var(--bg);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:.95rem}
+  .push.bad{border-left-color:var(--truth)}
+  .push small{display:block;color:var(--muted);font-size:.75rem;margin-bottom:2px}
+  .offer{border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:8px}
+  .offer .pay{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  button{flex:1;padding:13px 8px;font-size:1rem;font-weight:700;border-radius:10px;
+    border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;min-height:50px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button small{display:block;font-weight:400;font-size:.78rem;color:inherit;opacity:.8}
+  .chart{display:flex;align-items:flex-end;gap:8px;height:150px;position:relative;margin:14px 0 4px;
+    border-bottom:1px solid var(--border)}
+  .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .chart .bar{width:100%;background:var(--accent);border-radius:4px 4px 0 0}
+  .chart .lab{font-size:.75rem;line-height:18px;height:18px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .chart .ref{position:absolute;left:0;right:0;border-top:2px dashed var(--truth)}
+  .legend{font-size:.8rem;color:var(--ink2)}
+  table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+  td{padding:6px;border-bottom:1px solid var(--border)}
+  td.num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .hidden{display:none}
+  details{margin-top:6px} summary{cursor:pointer;font-weight:600}
+  details p{color:var(--ink2);font-size:.92rem}
+  .foot{color:var(--muted);font-size:.8rem;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🕹️ Dyspozytor</h1>
+  <p class="sub">Tydzień na platformie · Społeczeństwo sieci</p>
+
+  <div class="card" id="intro">
+    <p class="role" id="iRole"></p>
+    <p class="muted" id="iText"></p>
+    <p class="muted">Dla porównania: znajomy na etacie w magazynie dostaje <b>ok. 170 zł netto
+    dziennie</b>, ma grafik, przełożonego i płatne zwolnienie lekarskie.</p>
+    <p class="muted">Rolę wylosowała gra. Osoba obok mogła dostać inną.</p>
+    <div class="btns"><button class="primary" id="bStart">Loguję się</button></div>
+  </div>
+
+  <div class="card hidden" id="game">
+    <div class="stats">
+      <div><b id="sDay">1</b><span>dzień / 6</span></div>
+      <div><b id="sEarn">0</b><span>zł razem</span></div>
+      <div><b id="sRate">4,9</b><span>ocena ★</span></div>
+      <div><b id="sAcc">100%</b><span>akceptacja</span></div>
+    </div>
+    <div id="pushes"></div>
+    <div id="stage"></div>
+  </div>
+
+  <div class="card hidden" id="end">
+    <h2>Twój tydzień</h2>
+    <div class="chart" id="chart"></div>
+    <div class="legend">słupki: twój zarobek dnia po kosztach · <span style="color:var(--truth)">- - -</span> etat: 170 zł</div>
+    <table id="endTbl"></table>
+    <div class="push"><small>pytanie</small>Kto w tym tygodniu był twoim szefem?</div>
+    <div class="btns"><button id="bAgain">Jeszcze jeden tydzień</button><button id="bSwap">Zagraj drugą rolą</button></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Po co ta gra? (debriefing)</summary>
+      <p><b>Dwie role, ta sama elastyczność.</b> Kurier i freelancerka nie mają szefa, grafiku
+      ani płatnego zwolnienia. Freelancerka może odmówić zlecenia bez kary i zmienić klienta;
+      kurierowi każda odmowa obniża priorytet. Porównajcie na sali: kto nazwałby ten tydzień
+      wolnością, a kto niepewnością?</p>
+      <p><b>Elastyczność ma dwie twarze naraz.</b> Ta sama cecha, która pozwala wziąć wolne
+      w czwartek, sprawia, że gorączka kosztuje cały dzień zarobku. To nie jest „dobre albo złe”
+      — to jedna cecha widziana z dwóch stron: wolność i niepewność (prekarność).</p>
+      <p><b>Pytanie krytyczne:</b> czy sieć projektów naprawdę zastąpiła hierarchię, czy tylko ją
+      przesłoniła? Policzcie decyzje: kto ustalał stawki, kto oceniał, kto obniżał priorytet,
+      kto zawieszał konto? W firmie platformowej hierarchia bywa ostrzejsza niż w fabryce, tylko
+      przeniesiona do algorytmu przydzielającego zlecenia.</p>
+      <p><b>Na tablicy:</b> porównajcie wykresy osobno dla każdej roli. U kogo wyszło więcej niż
+      na etacie i jakim kosztem? Kto miał dzień bez zarobku i dlaczego?</p>
+    </details>
+  </div>
+
+  <p class="foot">Platforma i kwoty są modelowe, w rzędzie wielkości stawek w dużych miastach;
+  etat liczony orientacyjnie od płacy minimalnej. Nic nie jest zapisywane ani wysyłane.
+  Społeczeństwo sieci · AGH.</p>
+</div>
+
+<script>
+"use strict";
+// === PARAMETRY (edytuj tutaj) ===
+const DAYS=6, ETAT=170;
+// paczka (kurier) = kilka kursów na ok. 1,5 h; zlecenie (freelancerka) = ok. 1,5 h pracy
+const ROLES={
+  kurier:{name:"Twoja rola: kurier",
+    intro:"Przez sześć dni jeździsz jako kurier platformy z jedzeniem. Nie masz szefa ani grafiku: sam/sama decydujesz, kiedy się logujesz i które zlecenia bierzesz.",
+    costs:0.15, costTxt:"paliwa i telefonu", from:"powiadomienie z aplikacji", ask:"Kiedy się logujesz?",
+    mine:"Twoje decyzje: kiedy jeździsz, co bierzesz", them:"Decyzje platformy: stawki, oceny, priorytet, blokada",
+    shifts:{peak:{n:"Wieczorny szczyt",h:"ok. 4,5 h",packs:3},full:{n:"Cały dzień",h:"ok. 9 h",packs:6},off:{n:"Wolne",h:"0 zł",packs:0}}},
+  free:{name:"Twoja rola: freelancerka albo freelancer",
+    intro:"Przez sześć dni projektujesz strony internetowe dla kilku klientów. Zlecenia przychodzą przez platformę. Nie masz szefa ani grafiku: sam/sama decydujesz, kiedy siadasz do pracy, które zlecenia bierzesz i dla kogo pracujesz.",
+    costs:0.10, costTxt:"sprzętu i prowizji platformy", from:"wiadomość od klienta", ask:"Ile dziś pracujesz?",
+    mine:"Twoje decyzje: kiedy pracujesz, co bierzesz, dla kogo", them:"Decyzje klientów: stawki, opinie, pilne terminy",
+    shifts:{peak:{n:"Pół dnia",h:"ok. 4,5 h",packs:3},full:{n:"Cały dzień",h:"ok. 8 h",packs:5},off:{n:"Wolne",h:"0 zł",packs:0}}}};
+// =================================
+const $=id=>document.getElementById(id);
+let S, ROLE=Math.random()<0.5?"kurier":"free";
+const R=()=>ROLES[ROLE];
+
+function newState(){ return {day:1,earn:[],today:0,rating:4.9,offered:0,accepted:0,rateMult:1,rain:0,
+  my:0,platform:0,sick:false,suspended:false,packsLeft:0,low:false,choice:false,search:0}; }
+function show(id,on){ $(id).classList.toggle("hidden",!on); }
+function accRate(){ return S.offered?S.accepted/S.offered:1; }
+function prio(){ return ROLE==="free"?1:Math.max(0,Math.min(1,(accRate()-0.5)*2))*(S.rating/5); }
+function stats(){
+  $("sDay").textContent=Math.min(S.day,DAYS);
+  $("sEarn").textContent=Math.round(S.earn.reduce((a,b)=>a+b,0)+S.today);
+  $("sRate").textContent=S.rating.toFixed(1).replace(".",",");
+  $("sAcc").textContent=Math.round(accRate()*100)+"%";
+}
+function push(txt,bad){ $("pushes").insertAdjacentHTML("beforeend",
+  `<div class="push${bad?" bad":""}"><small>${R().from}</small>${txt}</div>`); S.platform++; }
+
+function startDay(){
+  $("pushes").innerHTML=""; S.today=0; S.rain=0; S.sick=false; S.low=false;
+  if(ROLE==="free"){
+    // wydarzenia dnia — decydują klienci albo los; odmowa i słaba opinia nie zabierają zleceń
+    if(S.day===2){ S.rain=20; push("Pilna poprawka na dziś. Dopłacam 20 zł do każdego zlecenia."); }
+    if(S.day===3){ S.choice=true; push("Proponuję nową umowę na stałą współpracę: stawka niższa o 10%.",true); }
+    if(S.day===4){ S.rating=Math.max(3.5,S.rating-0.1); push("Wystawiłem opinię 2★: „za długo to trwało”.",true); }
+    if(S.day===5) S.sick=true;
+    if(S.day===6){ S.rain=15; push("Poleciła mi panią/pana poprzednia klientka. Płacę 15 zł więcej za każde zlecenie."); }
+  } else {
+    // wydarzenia dnia — wszystkie decyduje platforma albo los
+    if(S.day===2){ S.rain=6; push("Pada deszcz ☔ Bonus +6 zł do każdej paczki zleceń. Tylko dziś."); }
+    if(S.day===3){ S.rateMult=0.9; push("Aktualizacja regulaminu: od dziś stawka bazowa niższa o 10%. Kontynuując, akceptujesz nowe warunki.",true); }
+    if(S.day===4){ S.rating=Math.max(3.5,S.rating-0.3); push("Klient ocenił dostawę na 1★: „jedzenie zimne”. Twoja średnia ocen spadła.",true); }
+    if(S.day===5) S.sick=true;
+    if(S.day===6&&(S.rating<4.6||accRate()<0.7)){ S.suspended=true;
+      push("Twoje konto zostało czasowo zawieszone do weryfikacji (niska ocena lub akceptacja). Odwołanie: formularz, odpowiedź do 72 h.",true); }
+    if(!S.suspended&&accRate()<0.8&&S.offered>0){ S.low=true;
+      push("Twój wskaźnik akceptacji jest niski. Zlecenia trafiają najpierw do kurierów z wyższym priorytetem.",true); }
+  }
+  stats(); chooseShift();
+}
+function chooseShift(){
+  if(S.suspended){ $("stage").innerHTML=`<p class="muted">Dziś nie możesz pracować.</p>
+    <div class="btns"><button class="primary" id="bEndDay">Koniec dnia ▸</button></div>`;
+    $("bEndDay").onclick=endDay; return; }
+  if(S.choice){ $("stage").innerHTML=`<p class="muted"><b>Dzień ${S.day}.</b> Co odpowiadasz stałemu klientowi?</p>
+    <div class="btns"><button id="bYes">Zgadzam się<small>stawka niższa o 10%</small></button>
+    <button id="bNo">Szukam innego klienta<small>dziś jedno zlecenie mniej</small></button></div>`;
+    $("bYes").onclick=()=>{ S.my++; S.choice=false; S.rateMult=0.9; chooseShift(); };
+    $("bNo").onclick=()=>{ S.my++; S.choice=false; S.rateMult=1.05; S.search=1; chooseShift(); };
+    return; }
+  const sickTxt=ROLE==="free"?"Terminy da się przesunąć, ale za dzień w łóżku nikt ci nie zapłaci."
+    :"Na etacie byłoby zwolnienie lekarskie. Tu nikt ci nie zapłaci za dzień w łóżku.";
+  const sick=S.sick?`<div class="push bad"><small>dzień ${S.day}</small>Budzisz się z gorączką. ${sickTxt}</div>`:"";
+  $("stage").innerHTML=sick+`<p class="muted"><b>Dzień ${S.day}.</b> ${R().ask}</p><div class="btns">`+
+    Object.entries(R().shifts).map(([k,s])=>`<button data-k="${k}">${s.n}<small>${s.h}</small></button>`).join("")+`</div>`;
+  $("stage").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    S.my++; const s=R().shifts[b.dataset.k];
+    S.packsLeft=s.packs?Math.max(0,s.packs-(S.low?1:0)-S.search):0; S.search=0;
+    if(S.packsLeft===0) endDay(); else offer();
+  });
+}
+function offer(){
+  let pay, line, title;
+  if(ROLE==="free"){
+    const lvl=1+Math.floor(Math.random()*3);
+    pay=Math.round((75+lvl*14)*S.rateMult*(0.85+Math.random()*0.3)+S.rain);
+    title="Nowe zlecenie"; line=`${["poprawki na stronie","nowa podstrona","projekt od zera"][lvl-1]} · ok. 90 min · ${["łatwy klient","klient jak klient","wymagający klient"][lvl-1]}`;
+  } else {
+    const km=3+Math.floor(Math.random()*10);
+    pay=Math.round((32+km*2.5)*S.rateMult*(0.75+0.35*prio())*(0.85+Math.random()*0.3)+S.rain);
+    const hint=km>=10?"daleko, powrót na pusto":km<=5?"blisko, w centrum":"średni dystans";
+    title="Nowa paczka zleceń"; line=`${km} km łącznie · ok. ${60+km*5} min · ${hint}`;
+  }
+  $("stage").innerHTML=`<div class="offer"><div class="muted">${title} · zostało dziś: ${S.packsLeft}</div>
+    <div class="pay">${pay} zł</div><div class="muted">${line}${S.sick?" · z gorączką":""}</div>
+    <div class="btns"><button class="primary" id="bAcc">Biorę</button><button id="bRej">Odrzucam</button></div></div>`;
+  $("bAcc").onclick=()=>{ S.my++; S.offered++; S.accepted++; S.today+=pay*(1-R().costs);
+    if(ROLE==="kurier"&&S.sick&&Math.random()<0.4) S.rating=Math.max(3.5,S.rating-0.1);
+    next(); };
+  $("bRej").onclick=()=>{ S.my++; S.offered++; next(); };
+}
+function next(){ S.packsLeft--; stats(); if(S.packsLeft>0) offer(); else endDay(); }
+function endDay(){
+  S.earn.push(S.today); S.today=0;
+  const last=Math.round(S.earn[S.earn.length-1]);
+  $("stage").innerHTML=`<p class="muted">Dzień ${S.day} zamknięty: <b>${last} zł</b> po kosztach ${R().costTxt}
+    (etat: ${ETAT} zł).</p><div class="btns"><button class="primary" id="bNextDay">${S.day<DAYS?"Następny dzień ▸":"Podsumowanie ▸"}</button></div>`;
+  S.suspended=false; S.day++; stats();
+  $("bNextDay").onclick=()=>{ if(S.day<=DAYS) startDay(); else end(); };
+}
+function end(){
+  show("game",false); show("end",true);
+  const max=Math.max(ETAT*1.6,...S.earn);
+  $("chart").innerHTML=S.earn.map((e,i)=>`<div class="col"><span class="lab">${Math.round(e)}</span>
+    <div class="bar" style="height:${e/max*110}px"></div><span class="lab">d${i+1}</span></div>`).join("")+
+    `<div class="ref" style="bottom:${18+ETAT/max*110}px"></div>`;
+  const tot=Math.round(S.earn.reduce((a,b)=>a+b,0));
+  $("endTbl").innerHTML=`<tr><td colspan="2"><b>${R().name}</b></td></tr>
+    <tr><td>Zarobek po kosztach, 6 dni</td><td class="num">${tot} zł</td></tr>
+    <tr><td>Etat przez te same 6 dni</td><td class="num">${ETAT*DAYS} zł</td></tr>
+    <tr><td>Dni bez zarobku</td><td class="num">${S.earn.filter(e=>e<1).length}</td></tr>
+    <tr><td>Różnica między najlepszym a najgorszym dniem</td><td class="num">${Math.round(Math.max(...S.earn)-Math.min(...S.earn))} zł</td></tr>
+    <tr><td>${R().mine}</td><td class="num">${S.my}</td></tr>
+    <tr><td>${R().them}</td><td class="num">${S.platform}</td></tr>
+    <tr><td colspan="2" style="color:var(--ink2)">Których decyzji było więcej — a które ważyły więcej?</td></tr>`;
+}
+function intro(){ $("iRole").textContent=R().name; $("iText").textContent=R().intro;
+  show("intro",true); show("game",false); show("end",false); }
+function start(){ S=newState(); show("intro",false); show("end",false); show("game",true); startDay(); }
+$("bStart").onclick=start;
+$("bAgain").onclick=start;
+$("bSwap").onclick=()=>{ ROLE=ROLE==="kurier"?"free":"kurier"; intro(); };
+intro();
+</script>
+</body>
+</html>
