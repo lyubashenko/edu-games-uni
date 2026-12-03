@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wyścig standardów — symulator path dependency</title>
+<style>
+  :root{
+    --bg:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,.10);
+    --sA:#2a78d6; --sB:#1baf7a;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d0d0d; --card:#1a1a19; --ink:#fff; --ink2:#c3c2b7;
+      --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10);
+      --sA:#3987e5; --sB:#199e70; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+  .wrap{max-width:640px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:1.35rem;margin:.2rem 0 .1rem}
+  .sub{color:var(--ink2);font-size:.92rem;margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:14px;margin-bottom:12px}
+  .mission{border-left:4px solid var(--sA)}
+  .sharebar{display:flex;height:44px;border-radius:10px;overflow:hidden;margin:10px 0 4px;
+    border:1px solid var(--border)}
+  .sharebar div{display:flex;align-items:center;justify-content:center;color:#fff;
+    font-weight:700;transition:width .25s;min-width:0;overflow:hidden}
+  .sA{background:var(--sA)} .sB{background:var(--sB)}
+  .lbls{display:flex;justify-content:space-between;font-size:.85rem;color:var(--ink2)}
+  .strip{display:flex;flex-wrap:wrap;gap:2px;margin-top:10px}
+  .strip i{width:8px;height:8px;border-radius:2px;display:block}
+  .btns{display:flex;gap:8px;margin-top:12px}
+  button{flex:1;padding:12px 6px;font-size:.98rem;font-weight:600;border-radius:10px;
+    border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;min-height:48px}
+  button.primary{background:var(--sA);border-color:var(--sA);color:#fff}
+  button:disabled{opacity:.4}
+  button:active:not(:disabled){transform:translateY(1px)}
+  label{display:block;font-size:.88rem;color:var(--ink2);margin:12px 0 2px}
+  label output{color:var(--ink);font-weight:600;float:right}
+  input[type=range]{width:100%;accent-color:var(--sA)}
+  .alpha-hint{font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between}
+  canvas{width:100%;height:auto;display:block;margin-top:6px}
+  .verdict{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600;display:none;
+    background:var(--bg);border:1px solid var(--border)}
+  .hist{font-size:.92rem;color:var(--ink2)}
+  .hist li{margin:2px 0}
+  .hist b.A{color:var(--sA)} .hist b.B{color:var(--sB)}
+  details{margin-top:6px} summary{cursor:pointer;font-weight:600}
+  details p{color:var(--ink2);font-size:.92rem}
+  .foot{color:var(--muted);font-size:.8rem;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🕹️ Wyścig standardów</h1>
+  <p class="sub">Symulator path dependency (urna Polyi) · Nowy instytucjonalizm, spotkanie 9</p>
+
+  <div class="card mission">
+    Dwa standardy — <b style="color:var(--sA)">A</b> i <b style="color:var(--sB)">B</b> —
+    są <b>identycznie dobre</b> i startują z równymi szansami. Każdy nowy użytkownik
+    wybiera częściej ten, który ma już większy udział. (Suwakiem „przewaga jakości B”
+    możesz później sprawdzić, co się dzieje, gdy B jest lepszy.) Dodawaj użytkowników i patrz,
+    kto wygra. Potem kliknij <b>„Zagraj od nowa"</b> — i porównaj wyniki rozgrywek.
+  </div>
+
+  <div class="card">
+    <div class="sharebar">
+      <div class="sA" id="barA" style="width:50%">A</div>
+      <div class="sB" id="barB" style="width:50%">B</div>
+    </div>
+    <div class="lbls"><span id="lblA">A: 50%</span><span id="cnt">użytkownicy: 0/300</span><span id="lblB">B: 50%</span></div>
+    <div class="strip" id="strip" aria-label="Kolejność adopcji"></div>
+    <div class="btns">
+      <button id="b1">+1</button>
+      <button id="b10">+10</button>
+      <button class="primary" id="bAll">▶ do końca</button>
+      <button id="bNew">↺ Zagraj od nowa</button>
+    </div>
+    <label>Siła sprzężenia zwrotnego (α) <output id="oA">1.5</output></label>
+    <input type="range" id="alpha" min="0.5" max="2" step="0.1" value="1.5">
+    <div class="alpha-hint"><span>&lt;1: wyrównywanie</span><span>1: udziały zastygają losowo</span><span>&gt;1: zwycięzca bierze wszystko</span></div>
+    <label>Przewaga jakości B <output id="oQ">0%</output></label>
+    <input type="range" id="qual" min="0" max="30" step="5" value="0">
+    <div class="alpha-hint"><span>0%: standardy równie dobre</span><span>B lepszy o tyle procent</span></div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+  <div class="card">
+    <b style="font-size:.9rem">Udział standardu A w kolejnych adopcjach (%)</b>
+    <canvas id="chart" width="640" height="170" aria-label="Wykres udziału standardu A"></canvas>
+  </div>
+
+  <div class="card">
+    <b style="font-size:.9rem">Historia rozgrywek</b>
+    <ol class="hist" id="hist"><li style="color:var(--muted)">— jeszcze żadnej —</li></ol>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>O co tu chodzi?</summary>
+      <p>To <b>urna Polyi</b>: prawdopodobieństwo wyboru standardu rośnie z jego udziałem
+      w rynku. Reguły każdej rozgrywki są <b>identyczne</b> — a wyniki różne, bo liczy się
+      <b>przypadkowa przewaga z pierwszych rund</b>. Przy α = 1 udziały szybko zastygają,
+      ale na losowym poziomie: raz 85 : 15, raz 55 : 45. Przy α powyżej 1 działają
+      <b>rosnące przychody</b>: każdy kolejny użytkownik wzmacnia lidera bardziej niż
+      proporcjonalnie i przypadkowa przewaga zamienia się w trwałą dominację (lock-in).
+      To jest path dependency: <i>history matters</i>.</p>
+      <p><b>Do dyskusji:</b> czy zwycięski standard był „lepszy"? Ustaw przewagę jakości B
+      na 10% i zagraj kilka razy: jak często mimo to wygrywa A? Co w realnym świecie
+      gra rolę pierwszych losowań (QWERTY, VHS vs Betamax, Windows)? Które instytucje
+      działają jak α&lt;1 — wyrównują szanse (interoperacyjność, prawo antymonopolowe,
+      otwarte standardy)?</p>
+    </details>
+  </div>
+
+  <p class="foot">Model poglądowy do celów dydaktycznych. Nowy instytucjonalizm i polityka kulturowa · AGH.</p>
+</div>
+
+<script>
+"use strict";
+const LIMIT=300;
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let a,b,order,shareHist,runNo=0,timer=null,finished=false;
+
+function reset(){
+  a=1;b=1;order=[];shareHist=[50];finished=false;runNo++;
+  stop(); $("verdict").style.display="none";
+  render();
+}
+function addOne(){
+  if(order.length>=LIMIT) return;
+  const al=+$("alpha").value;
+  const q=1+(+$("qual").value)/100;
+  const pA=Math.pow(a,al)/(Math.pow(a,al)+q*Math.pow(b,al));
+  const pick=Math.random()<pA?"A":"B";
+  if(pick==="A")a++;else b++;
+  order.push(pick);
+  shareHist.push(100*(a-1)/(a-1+b-1||1));
+  if(order.length>=LIMIT) finish();
+}
+function add(n){ for(let i=0;i<n && order.length<LIMIT;i++) addOne(); render(); }
+function finish(){
+  finished=true; stop();
+  const shA=Math.round(100*(a-1)/LIMIT), winner=a>b?"A":"B", sh=Math.max(shA,100-shA);
+  const v=$("verdict"); v.style.display="block";
+  const qv=+$("qual").value;
+  const cond=qv?`B był lepszy o ${qv}%.`:"Te same reguły, ten sam start.";
+  v.textContent = sh<60
+    ? `⚖️ Bez wyraźnego zwycięzcy: ${winner} prowadzi ${sh}% : ${100-sh}%. ${cond} Zagraj od nowa i porównaj.`
+    : `🏁 Wygrał standard ${winner} — ${sh}% : ${100-sh}%. ${cond} Zagraj od nowa i porównaj.`;
+  const h=$("hist");
+  if(runNo===1||h.firstElementChild&&h.firstElementChild.style.color) h.innerHTML="";
+  const li=document.createElement("li");
+  li.innerHTML=`Rozgrywka ${runNo} (α=${(+$("alpha").value).toFixed(1)}${qv?`, B lepszy o ${qv}%`:""}): ${sh<60?"prowadzi":"wygrał"} <b class="${winner}">${winner}</b> — ${sh}%`;
+  h.prepend(li);
+}
+function stop(){ if(timer){clearInterval(timer);timer=null;} $("bAll").textContent="▶ do końca"; }
+function render(){
+  const n=order.length, shA=n? (a-1)/n*100 : 50;
+  $("barA").style.width=shA+"%"; $("barB").style.width=(100-shA)+"%";
+  $("barA").textContent = shA>12 ? "A" : ""; $("barB").textContent = shA<88 ? "B" : "";
+  $("lblA").textContent="A: "+Math.round(shA)+"%";
+  $("lblB").textContent="B: "+Math.round(100-shA)+"%";
+  $("cnt").textContent="użytkownicy: "+n+"/"+LIMIT;
+  const strip=$("strip");
+  strip.innerHTML="";
+  const colA=css("--sA"), colB=css("--sB");
+  order.forEach(p=>{const i=document.createElement("i");i.style.background=p==="A"?colA:colB;strip.appendChild(i);});
+  drawChart();
+}
+function drawChart(){
+  const cv=$("chart"),ctx=cv.getContext("2d");
+  const W=cv.width,H=cv.height,L=34,R=40,T=10,Bm=22;
+  ctx.clearRect(0,0,W,H);
+  ctx.font="11px system-ui";
+  for(const p of [0,25,50,75,100]){
+    const y=T+(H-T-Bm)*(1-p/100);
+    ctx.strokeStyle=css(p===50?"--axis":"--grid");ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(W-R,y);ctx.stroke();
+    ctx.fillStyle=css("--muted");ctx.textAlign="right";ctx.fillText(p,L-6,y+4);
+  }
+  const n=shareHist.length;if(n<2)return;
+  const x=i=>L+(W-L-R)*i/(LIMIT), y=v=>T+(H-T-Bm)*(1-v/100);
+  ctx.strokeStyle=css("--sA");ctx.lineWidth=2;ctx.beginPath();
+  shareHist.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
+  ctx.stroke();
+  ctx.fillStyle=css("--sA");ctx.textAlign="left";ctx.font="600 12px system-ui";
+  ctx.fillText("A "+Math.round(shareHist[n-1])+"%",x(n-1)+4,y(shareHist[n-1])+4);
+}
+$("b1").onclick=()=>add(1);
+$("b10").onclick=()=>add(10);
+$("bAll").onclick=()=>{
+  if(timer){stop();return;}
+  if(finished)return;
+  timer=setInterval(()=>{add(4); if(order.length>=LIMIT)stop();},50);
+  $("bAll").textContent="⏸ pauza";
+};
+$("bNew").onclick=reset;
+$("alpha").oninput=e=>$("oA").textContent=(+e.target.value).toFixed(1);
+$("qual").oninput=e=>$("oQ").textContent=e.target.value+"%";
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
+reset();
+</script>
+</body>
+</html>
