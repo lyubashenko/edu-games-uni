@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feed — trzy minuty z algorytmem</title>
+<style>
+  :root{
+    --bg:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --border:rgba(11,11,11,.10); --accent:#2a78d6; --truth:#e34948;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d0d0d; --card:#1a1a19; --ink:#fff; --ink2:#c3c2b7;
+      --border:rgba(255,255,255,.10); --accent:#3987e5; --truth:#e66767; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:1.35rem;margin:.2rem 0 .1rem}
+  h2{font-size:1.05rem;margin:0 0 6px}
+  .sub{color:var(--ink2);font-size:.92rem;margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:14px;margin-bottom:12px}
+  .muted{color:var(--ink2);font-size:.92rem;margin:4px 0}
+  .prog{display:flex;justify-content:space-between;font-size:.9rem;color:var(--ink2);margin-bottom:8px}
+  .prog b{color:var(--ink)}
+  .post{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+  .post .img{height:180px;display:flex;align-items:center;justify-content:center;font-size:5rem}
+  .post .txt{padding:12px;font-weight:600;font-size:1.05rem}
+  .post .acc{padding:0 12px 10px;color:var(--muted);font-size:.85rem}
+  .btns{display:flex;gap:8px;margin-top:10px}
+  button{flex:1;padding:13px 8px;font-size:1rem;font-weight:700;border-radius:10px;
+    border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;min-height:50px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.liked{border-color:var(--truth);color:var(--truth)}
+  .mix{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:6px 8px;align-items:center;font-size:.85rem;color:var(--ink2);margin:8px 0}
+  .strip{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+  .strip span{display:flex;align-items:center;justify-content:center;font-size:.95rem;min-width:0}
+  .code{font-size:2.4rem;text-align:center;letter-spacing:.2em;margin:6px 0}
+  .fb{border-radius:12px;padding:12px;margin-top:10px;font-size:.95rem;
+    background:var(--bg);border:1px solid var(--border)}
+  .hidden{display:none}
+  details{margin-top:6px} summary{cursor:pointer;font-weight:600}
+  details p{color:var(--ink2);font-size:.92rem}
+  .foot{color:var(--muted);font-size:.8rem;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🕹️ Feed</h1>
+  <p class="sub">Trzy minuty z algorytmem · Społeczeństwo sieci</p>
+
+  <div class="card" id="intro">
+    <p class="muted">Za chwilę zobaczysz 24 posty — jeden po drugim, jak w aplikacji. Przeglądaj je
+    tak, jak zwykle przeglądasz telefon: lajkuj, co ci się podoba, przewijaj resztę.</p>
+    <p class="muted">Na początku wszyscy na sali dostają taką samą mieszankę tematów.</p>
+    <div class="btns"><button class="primary" id="bStart">Otwieram aplikację</button></div>
+  </div>
+
+  <div class="card hidden" id="game">
+    <div class="prog"><span>post <b id="pN">1</b> / <span id="pT"></span></span><span id="pTopic"></span></div>
+    <div class="post">
+      <div class="img" id="img"></div>
+      <div class="txt" id="txt"></div>
+      <div class="acc" id="acc"></div>
+    </div>
+    <div class="btns">
+      <button id="bLike">♡ Lubię</button>
+      <button class="primary" id="bNext">Przewiń ▸</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="end">
+    <h2>Jak zmienił się twój feed</h2>
+    <div class="mix" id="mix"></div>
+    <p class="muted">Kod twojego feedu — trzy tematy, które algorytm podsuwał ci na końcu:</p>
+    <div class="code" id="code"></div>
+    <div class="fb"><b>Teraz:</b> pokaż kod osobie obok. Zaczynaliście od tej samej mieszanki.
+    Ile tematów macie wspólnych po trzech minutach?</div>
+    <div class="fb" id="dwell"></div>
+    <div class="btns"><button id="bAgain">Jeszcze raz</button></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Po co ta gra? (debriefing)</summary>
+      <p>Media nie odzwierciedlają rzeczywistości, tylko <b>współtworzą</b> środowisko, w którym
+      żyjemy — a platforma filtruje, co w nim widać. Po kilku minutach dwie osoby, które zaczęły
+      od tego samego, oglądają różne światy. Algorytm uczył się także z tego, <b>jak długo</b>
+      patrzysz, nie tylko z lajków: o tym nikt go nie informował.</p>
+      <p><b>Aktualizacja teorii:</b> rozdział Castellsa o kulturze realnej wirtualności powstał
+      w latach 90., przed mediami społecznościowymi, i mówi o telewizji i „końcu masowej
+      widowni”. Co z niego trzyma się dziś mocniej (zatarcie online/offline, realność skutków),
+      a co upadło? Feed to nie koniec masowości, tylko <b>masowa personalizacja</b>: wszyscy
+      w tej samej aplikacji, każdy z innym światem.</p>
+      <p>Metafora „feedu bez końca” jest nasza, nie Castellsa.</p>
+    </details>
+  </div>
+
+  <p class="foot">Posty i algorytm są modelowe: prosty ranking według lajków i czasu oglądania.
+  Nic nie jest zapisywane ani wysyłane — „algorytm” działa tylko w twojej przeglądarce.
+  Społeczeństwo sieci · AGH.</p>
+</div>
+
+<script>
+"use strict";
+// === TEMATY I POSTY (edytuj tutaj) ===
+const TOPICS={
+  pets:{e:"🐱",n:"zwierzęta",bg:"#f2e3c9",posts:["Kot, który nauczył się otwierać lodówkę","Pies ratownik po 10 latach służby idzie na emeryturę","Schronisko szuka domów dla 12 szczeniąt","Papuga naśladuje dzwonek telefonu tak, że cała rodzina biega"]},
+  food:{e:"🍳",n:"jedzenie",bg:"#f6d9cf",posts:["Ramen za 15 zł w 15 minut — przepis","Ranking najlepszych pączkarni w Krakowie","Dlaczego twój makaron się klei? Trzy błędy","Pierogi ruskie: babcia kontra szef kuchni"]},
+  sport:{e:"⚽",n:"sport",bg:"#d5ead7",posts:["Gol z połowy boiska w ostatniej minucie","Trening, który robią maratończycy — w 20 minut","Siatkarki awansują do półfinału","Kulisy szatni przed derbami"]},
+  games:{e:"🎮",n:"gry",bg:"#dcd9f2",posts:["Speedrun: przejście gry w 7 minut","Polskie studio zapowiada nową grę","Ten bug w grze jest lepszy niż cała fabuła","Ranking gier, w które grasz we dwoje na jednej kanapie"]},
+  news:{e:"📰",n:"wiadomości",bg:"#e3e3df",posts:["Sejm: debata nad nową ustawą trwa do nocy","Ceny mieszkań w dużych miastach znów w górę","Burze nad południem kraju: ostrzeżenia","Unia ogłasza nowe przepisy o platformach"]},
+  science:{e:"🔭",n:"nauka",bg:"#d3e4f2",posts:["Teleskop pokazał galaktykę sprzed 13 mld lat","Dlaczego ziewanie jest zaraźliwe?","Ośmiornice śnią — co wiemy","Fizyk tłumaczy czarne dziury w minutę"]},
+  style:{e:"👟",n:"moda",bg:"#f2d6e6",posts:["Pięć stylizacji z jednej kurtki","Buty, które wracają po 20 latach","Second-hand: jak znaleźć perełki","Kolor tego sezonu — i jak go nosić"]},
+  music:{e:"🎧",n:"muzyka",bg:"#e8e0cf",posts:["Koncert na dachu bloku zatrzymał całą ulicę","Ta piosenka ma 30 lat i znów jest na szczycie","Jak powstaje bit — w 60 sekund","Festiwal ogłasza pierwszych wykonawców"]},
+  fun:{e:"😂",n:"humor",bg:"#f4efc6",posts:["Kiedy prowadzący mówi „to krótkie pytanie”","Mem o sesji, który wszyscy wysłali na grupę","Kot vs. ogórek: część 47","Typy ludzi w akademiku"]},
+  cars:{e:"🚗",n:"motoryzacja",bg:"#dfe6e8",posts:["Elektryk czy hybryda — test zimą","Najdziwniejsze samochody targów","Ile naprawdę kosztuje pierwsze auto","Wyścig na torze w deszczu"]}
+};
+const N=24, EXPLORE=0.15;
+// ======================================
+const $=id=>document.getElementById(id);
+const KEYS=Object.keys(TOPICS);
+let score, seen, used, shown, cur, t0, liked, dwellTotal, dwellTop;
+
+function show(id,on){ $(id).classList.toggle("hidden",!on); }
+function pickTopic(i){
+  if(i<KEYS.length) return KEYS[(i*7)%KEYS.length];   // pierwsza runda: każdy temat raz, w tej samej kolejności dla wszystkich
+  if(Math.random()<EXPLORE) return KEYS[Math.floor(Math.random()*KEYS.length)];
+  const w=KEYS.map(k=>Math.exp(score[k]/1.5)), s=w.reduce((a,b)=>a+b,0);
+  let r=Math.random()*s; for(let j=0;j<KEYS.length;j++){ r-=w[j]; if(r<=0) return KEYS[j]; }
+  return KEYS[KEYS.length-1];
+}
+function start(){
+  score={}; used={}; KEYS.forEach(k=>{score[k]=0;used[k]=0;}); shown=[]; dwellTotal=0; dwellTop={};
+  $("pT").textContent=N; show("intro",false); show("end",false); show("game",true); next();
+}
+function next(){
+  if(shown.length>=N){ end(); return; }
+  const k=pickTopic(shown.length), T=TOPICS[k];
+  cur={k,txt:T.posts[used[k]%T.posts.length]}; used[k]++; shown.push(k);
+  $("pN").textContent=shown.length; $("pTopic").textContent="";
+  $("img").textContent=T.e; $("img").style.background=T.bg;
+  $("txt").textContent=cur.txt; $("acc").textContent="@"+T.n.replace(/ /g,"")+"_codziennie";
+  liked=false; $("bLike").textContent="♡ Lubię"; $("bLike").classList.remove("liked");
+  t0=Date.now();
+}
+$("bLike").onclick=()=>{
+  liked=!liked; $("bLike").textContent=liked?"♥ Lubię":"♡ Lubię"; $("bLike").classList.toggle("liked",liked);
+};
+$("bNext").onclick=()=>{
+  const dt=(Date.now()-t0)/1000;
+  dwellTop[cur.k]=(dwellTop[cur.k]||0)+dt; dwellTotal+=dt;
+  if(liked) score[cur.k]+=3;
+  if(dt>3) score[cur.k]+=1.5; else if(dt<1.2&&!liked) score[cur.k]-=1;
+  next();
+};
+function strip(list){
+  const c={}; list.forEach(k=>c[k]=(c[k]||0)+1);
+  return `<div class="strip">`+Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+    `<span style="flex:${v};background:${TOPICS[k].bg};color:#0b0b0b" title="${TOPICS[k].n}">${TOPICS[k].e}</span>`).join("")+`</div>`;
+}
+function end(){
+  show("game",false); show("end",true);
+  const first=shown.slice(0,KEYS.length), last=shown.slice(-8);
+  $("mix").innerHTML=`<span>na początku</span>${strip(first)}<span>na końcu</span>${strip(last)}`;
+  const c={}; last.forEach(k=>c[k]=(c[k]||0)+1);
+  $("code").textContent=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>TOPICS[k].e).join("");
+  const top=Object.entries(dwellTop).sort((a,b)=>b[1]-a[1])[0];
+  $("dwell").innerHTML=`<b>Czego aplikacja nie usłyszała wprost:</b> najdłużej zatrzymywał cię temat
+    „${TOPICS[top[0]].n}” (${Math.round(top[1])} s z ${Math.round(dwellTotal)} s). Algorytm to policzył,
+    także przy postach, których nie polubiono.`;
+}
+$("bStart").onclick=start;
+$("bAgain").onclick=start;
+</script>
+</body>
+</html>

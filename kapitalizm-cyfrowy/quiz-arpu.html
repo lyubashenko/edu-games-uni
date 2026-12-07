@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Więcej czy mniej? — quiz ARPU i stawek za odtworzenie</title>
+<style>
+  :root{
+    --bg:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --border:rgba(11,11,11,.10); --accent:#2a78d6; --accent2:#a2571a; --ok:#006300; --bad:#d03b3b;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d0d0d; --card:#1a1a19; --ink:#fff; --ink2:#c3c2b7;
+      --border:rgba(255,255,255,.10); --accent:#3987e5; --accent2:#e0a066; --ok:#0ca30c; --bad:#e66767; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:1.35rem;margin:.2rem 0 .1rem}
+  .sub{color:var(--ink2);font-size:.92rem;margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:16px;margin-bottom:12px}
+  .score{display:flex;justify-content:space-between;font-size:.9rem;color:var(--ink2)}
+  .score b{color:var(--ink)}
+  .phase{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.04em;
+    text-transform:uppercase;padding:3px 8px;border-radius:999px;margin-bottom:10px;
+    border:1px solid var(--border);color:var(--accent)}
+  .phase.p2{color:var(--accent2)}
+  .duel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .co{border:1px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center;min-height:132px;
+    display:flex;flex-direction:column;justify-content:center}
+  .co .name{font-weight:700;font-size:1.02rem}
+  .co .val{font-size:1.7rem;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+  .co .unit{font-size:.75rem;color:var(--muted)}
+  .co.right .val{color:var(--accent)}
+  body.p2 .co.right .val{color:var(--accent2)}
+  .q{font-size:1.02rem;text-align:center;margin:4px 0 10px}
+  .btns{display:flex;gap:10px}
+  button{flex:1;padding:14px;font-size:1.05rem;font-weight:700;border-radius:12px;
+    border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;min-height:52px}
+  button.up{border-color:var(--accent);color:var(--accent)}
+  body.p2 button.up{border-color:var(--accent2);color:var(--accent2)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:active{transform:translateY(1px)}
+  .fb{border-radius:12px;padding:12px;margin-top:12px;display:none;font-size:.95rem;
+    background:var(--bg);border:1px solid var(--border)}
+  .fb .res{font-weight:700}
+  .fb .res.ok{color:var(--ok)} .fb .res.bad{color:var(--bad)}
+  .fb .note{color:var(--ink2);margin-top:4px}
+  .interlude{display:none;text-align:center}
+  .interlude h2{font-size:1.1rem;margin:.2rem 0 .6rem}
+  .interlude p{color:var(--ink2);font-size:.95rem;text-align:left}
+  .end{display:none}
+  .end .big{font-size:2.4rem;font-weight:700;text-align:center}
+  .end h2{font-size:1.05rem;margin:18px 0 6px}
+  .end ul{padding-left:1.1rem;color:var(--ink2)}
+  .end ul b{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:6px}
+  th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--border);
+    font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left;font-variant-numeric:normal}
+  th{color:var(--muted);font-weight:600;font-size:.78rem}
+  .calc{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .calc label{font-size:.88rem;color:var(--ink2)}
+  .calc input{width:110px;padding:8px;border-radius:8px;border:1px solid var(--border);
+    background:var(--bg);color:var(--ink);font-size:1rem;font-variant-numeric:tabular-nums}
+  .warn{font-size:.85rem;color:var(--ink2);border-left:3px solid var(--border);
+    padding-left:10px;margin-top:10px}
+  .foot{color:var(--muted);font-size:.78rem;margin-top:18px}
+  .phase.p3{color:var(--accent2)}
+  .flood{display:none}
+  .flood .lead{color:var(--ink2);font-size:.95rem;margin:4px 0 10px}
+  .flood h2{font-size:1.05rem;margin:18px 0 6px}
+  .flood ul{padding-left:1.1rem;color:var(--ink2)}
+  .flood ul b{color:var(--ink)}
+  label.fl{display:block;font-size:.88rem;color:var(--ink2);margin:10px 0 2px}
+  label.fl output{color:var(--ink);font-weight:600;float:right}
+  input[type=range]{width:100%;accent-color:var(--accent2)}
+  .chk{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:.9rem;color:var(--ink2)}
+  .chk input{width:20px;height:20px;flex:none;accent-color:var(--accent2)}
+  .model{margin-top:14px}
+  .model .mh{font-size:.88rem;font-weight:600;margin-bottom:4px}
+  .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--border)}
+  .bar span{display:block;height:100%;transition:width .2s}
+  .bl{font-size:.85rem;color:var(--ink2);margin-top:3px;font-variant-numeric:tabular-nums}
+  .keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;color:var(--ink2);margin-top:10px}
+  .keys i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🕹️ Więcej czy mniej?</h1>
+  <p class="sub">Dwie rundy: ile platforma zarabia na <b>Tobie</b> — i ile płaci za <b>jedno odtworzenie</b>.
+    Runda 3, „zalew”, wraca przy spotkaniu o AI. · Kapitalizm cyfrowy, spotkanie 9</p>
+
+  <div class="card" id="game">
+    <div class="phase" id="phaseLbl">Runda 1 · ile jesteś wart</div>
+    <div class="score">
+      <span>pytanie <b id="rnd">1</b>/<b id="tot">?</b></span>
+      <span>trafienia: <b id="pts">0</b></span>
+      <span>seria: <b id="stk">0</b> 🔥</span>
+    </div>
+    <div class="duel">
+      <div class="co">
+        <div class="name" id="ln"></div>
+        <div class="val" id="lv"></div>
+        <div class="unit" id="lu"></div>
+      </div>
+      <div class="co right">
+        <div class="name" id="rn"></div>
+        <div class="val" id="rv">?</div>
+        <div class="unit" id="ru"></div>
+      </div>
+    </div>
+    <p class="q" id="qtext"></p>
+    <div class="btns" id="guessBtns">
+      <button class="up" id="bUp">⬆ Więcej</button>
+      <button class="up" id="bDown">⬇ Mniej</button>
+    </div>
+    <div class="fb" id="fb">
+      <div class="res" id="fbRes"></div>
+      <div class="note" id="fbNote"></div>
+      <div class="btns" style="margin-top:10px"><button class="primary" id="bNext">Dalej →</button></div>
+    </div>
+  </div>
+
+  <div class="card interlude" id="interlude">
+    <h2>Runda 1 zaliczona. Odwracamy kartkę.</h2>
+    <p>Właśnie sprawdzaliście, ile platforma zarabia <b>na Was</b>. Teraz ta sama arytmetyka
+      od drugiej strony: ile platforma płaci <b>twórcy</b> za jedno odtworzenie utworu.</p>
+    <p>Uwaga na jednostkę — poprzednio były to dolary rocznie na użytkownika.
+      Teraz są to dolary za <b>tysiąc</b> odtworzeń.</p>
+    <div class="btns"><button class="primary" id="bPhase2">Runda 2 →</button></div>
+  </div>
+
+  <div class="card end" id="end">
+    <div style="text-align:center;color:var(--ink2)">Twój wynik</div>
+    <div class="big"><span id="endPts"></span></div>
+    <div style="text-align:center;color:var(--ink2)">najlepsza seria: <b id="endStk"></b></div>
+
+    <h2>1. Ile odtworzeń na płacę minimalną?</h2>
+    <div class="calc">
+      <label for="wage">Dochód miesięczny (PLN brutto):</label>
+      <input type="number" id="wage" min="0" step="100">
+    </div>
+    <table id="calcTable">
+      <thead><tr><th>Platforma</th><th>USD / 1000 odtw.</th><th>Odtworzeń / mies.</th></tr></thead>
+      <tbody id="calcBody"></tbody>
+    </table>
+    <div class="warn"><b>Zanim ktoś powie „to i tak sporo":</b> to jest kwota trafiająca do
+      <i>posiadacza praw</i>, nie do artysty. Po drodze dzieli ją wytwórnia, dystrybutor
+      i współtwórcy — do wykonawcy trafia ułamek tej liczby.</div>
+
+    <h2>2. Trzy pytania do debriefingu</h2>
+    <ul>
+      <li><b>Skąd różnice między platformami?</b> Porównaj modele: <b>reklama</b> (Meta, YouTube, X),
+        <b>abonament</b> (Netflix, Spotify), <b>prowizja od transakcji</b> (Uber),
+        <b>darowizny</b> (Wikipedia).</li>
+      <li><b>Skąd różnice między regionami?</b> Dlaczego ten sam Facebook „wart" jest kilka razy
+        więcej w USA niż w Europie — i co to mówi o centrach i peryferiach?</li>
+      <li><b>A teraz policz siebie:</b> zsumuj ARPU platform, z których korzystasz.
+        Ile rocznie „jesteś wart" jako jednostka przychodu?</li>
+    </ul>
+
+    <h2>3. Haczyk, który nie jest techniczny</h2>
+    <ul>
+      <li><b>Pro rata:</b> pula z abonamentów dzieli się proporcjonalnie do udziału w <i>wszystkich</i>
+        odtworzeniach w serwisie — więc Twój abonament w większości <b>nie trafia</b> do artystów,
+        których faktycznie słuchasz.</li>
+      <li><b>User-centric:</b> pula dzielona osobno dla każdego użytkownika — Twoje pieniądze idą
+        do Twoich artystów.</li>
+      <li>Wybór między nimi to decyzja <b>regulaminowa</b>, czyli redystrybucja. Ktoś ją podjął
+        i można ją zmienić — to nie jest fakt techniczny.</li>
+    </ul>
+
+    <div class="btns">
+      <button id="bAgain">Zagraj jeszcze raz</button>
+      <button class="primary" id="bFlood">Runda 3: zalew →</button>
+    </div>
+  </div>
+
+  <div class="card flood" id="flood">
+    <div class="phase p3">Runda 3 · zalew</div>
+    <p class="lead">Do serwisu trafia muzyka z generatora: tania w produkcji, wydawana tysiącami
+      utworów naraz. Najczęściej lądują na playlistach do słuchania w tle: do nauki, do snu, do
+      kawiarni. Twój czas słuchania się nie zmienia, zmienia się tylko to, <b>co</b> leci.</p>
+    <label class="fl" for="ai">Udział muzyki z generatora w słuchaniu w tle <output id="oAi">0%</output></label>
+    <input type="range" id="ai" min="0" max="80" step="5" value="0">
+    <div class="chk"><input type="checkbox" id="own">
+      <label for="own"><b>Dostawcą tej muzyki jest sama platforma</b>: zamawia ją albo generuje
+        i zatrzymuje jej część puli.</label></div>
+
+    <div class="model"><div class="mh">Pro rata (dziś u większości serwisów)</div>
+      <div class="bar" id="barPro"></div><div class="bl" id="lblPro"></div></div>
+    <div class="model"><div class="mh">User-centric (twój abonament idzie do tego, czego słuchasz ty)</div>
+      <div class="bar" id="barUc"></div><div class="bl" id="lblUc"></div></div>
+    <div class="keys">
+      <span><i style="background:var(--accent)"></i>twórcy-ludzie</span>
+      <span><i style="background:var(--accent2)"></i>dostawcy muzyki z generatora</span>
+      <span><i style="background:var(--muted)"></i>platforma (ponad swoją zwykłą część)</span>
+    </div>
+
+    <h2>Do debriefingu</h2>
+    <ul>
+      <li><b>Kto decyduje,</b> że muzyka z generatora trafia na playlisty w tle, a nie gdzie indziej?
+        To pytanie o kuratelę, nie o technologię.</li>
+      <li><b>Dlaczego user-centric chroni ludzi tylko częściowo?</b> Sprawdź, kto w tym modelu płaci
+        za słuchanie w tle.</li>
+      <li><b>Przełącz dostawcę na platformę.</b> Jaka to forma renty: z produkcji, z pozycji czy
+        z widoczności?</li>
+    </ul>
+    <div class="warn"><b>Co ten model upraszcza:</b> dwa typy słuchaczy (<span id="fanTxt"></span>) ·
+      muzyka z generatora wypiera tylko słuchanie w tle · pula do podziału się nie zmienia, bo czas
+      słuchania i liczba abonentów są stałe.</div>
+    <div class="btns" style="margin-top:12px"><button id="bFloodBack">← Do quizu</button></div>
+  </div>
+
+  <p class="foot">Wartości przybliżone (sprawozdania roczne, raporty branżowe i szacunki);
+  różne metodologie liczenia użytkowników i odtworzeń, stawki zależą od kraju i typu konta —
+  traktuj jako <b>rzędy wielkości do dyskusji</b>, nie dane do cytowania.
+  Kapitalizm cyfrowy · AGH.</p>
+</div>
+
+<script>
+"use strict";
+/* ============================================================================
+   DANE I PARAMETRY — edytuj wyłącznie ten blok. Aktualizować co semestr.
+   Ostatni przegląd: 2026-07 (liczby ~2023/24 — do odświeżenia przed zajęciami).
+   ============================================================================ */
+
+// Kurs i płaca do przelicznika „ile odtworzeń na płacę minimalną"
+const CONFIG = {
+  placaMinPLN: 4666,   // płaca minimalna brutto, PL — ZAKTUALIZOWAĆ na rok akademicki
+  usdPLN: 4.00,        // przybliżony kurs USD/PLN — ZAKTUALIZOWAĆ
+  pytanNaRunde: 8      // ile pytań w rundzie; reszta puli losowana. Cała gra ≈ 10 min
+};
+
+// RUNDA 3 — zalew (osobny adres: quiz-arpu.html#zalew). Model poglądowy, nie dane:
+// dwa typy słuchaczy; muzyka z generatora wypiera tylko słuchanie w tle.
+const ZALEW = {
+  tloUzytkownicy: 0.60,    // udział słuchaczy „w tle" wśród abonentów
+  tloOdtworzenia: 0.80,    // ich udział we wszystkich odtworzeniach (słuchają dłużej, mniej uważnie)
+  platformaZatrzymuje: 0.5 // jaką część puli za muzykę z generatora zatrzymuje platforma-dostawca
+};
+// Pozycje z pin:true trafiają do losowania ZAWSZE — trzy wiersze Mety niosą pytanie
+// o centra i peryferie, więc nie mogą wypaść przy losowaniu podzbioru.
+
+// RUNDA 1 — ARPU: USD na użytkownika rocznie
+const DATA_ARPU = [
+  {n:"Meta — USA i Kanada", pin:true, v:220, note:"Najdroższy rynek reklamowy świata: ta sama aplikacja, ~10× wyższy przychód niż globalna średnia."},
+  {n:"Meta — Europa",       pin:true, v:70,  note:"Europejczyk wart mniej niż Amerykanin, ale wciąż dużo — siła nabywcza plus gęstość rynku reklamowego."},
+  {n:"Meta — cały świat",   pin:true, v:45,  note:"Średnią zbija Azja i Afryka: miliardy użytkowników o niskiej wartości reklamowej. To są centra i peryferie w jednej liczbie."},
+  {n:"YouTube",             v:13,  note:"Ogromna publiczność, ale przychód reklamowy dzielony z twórcami — niski wynik na głowę."},
+  {n:"TikTok",              v:11,  note:"Szacunek — firma nie publikuje pełnych sprawozdań. Monetyzacja młodsza niż u Mety."},
+  {n:"X (Twitter)",         v:6,   note:"Po 2023 r. odpływ reklamodawców zbił ARPU do poziomu małych platform."},
+  {n:"Snapchat",            v:12,  note:"Duża, młoda publiczność — trudna do monetyzacji reklamą premium."},
+  {n:"Spotify",             v:23,  note:"Model mieszany: płacący abonenci finansują darmowych słuchaczy reklamowych."},
+  {n:"Netflix",             v:140, note:"Czysty abonament: brak darmowych użytkowników, każdy jest przychodem."},
+  {n:"Uber (aktywny klient)", v:250, note:"Prowizja od transakcji, nie od uwagi — dlatego bije platformy reklamowe na głowę."},
+  {n:"Duolingo",            v:7,   note:"Freemium: płaci kilka procent użytkowników, reszta ogląda reklamy i zasila rankingi."},
+  {n:"Reddit",              v:5,   note:"Dekady treści tworzonych za darmo przez użytkowników — dziś także sprzedawanych do trenowania modeli AI."},
+  {n:"Wikipedia",           v:0.2, note:"Darowizny zamiast reklam. Jedyna pozycja na liście bez modelu akumulacji."},
+];
+
+// RUNDA 2 — stawki dla posiadacza praw: USD za JEDNO odtworzenie
+// (w interfejsie pokazywane ×1000, bo inaczej są nieczytelne)
+const DATA_STREAM = [
+  {n:"Tidal",         v:0.0128, note:"Najwyższa stawka w zestawieniu — i najmniejsza skala. Wysoka stawka razy mała publiczność to wciąż niewiele."},
+  {n:"Apple Music",   v:0.0100, note:"Czysty abonament, brak darmowego poziomu — nie ma słuchaczy, którzy nie płacą, więc pula do podziału jest większa."},
+  {n:"Amazon Music",  v:0.0040, note:"Muzyka jest tu dodatkiem do abonamentu na coś innego — to obniża stawkę."},
+  {n:"Deezer",        v:0.0064, note:"Platforma, która eksperymentowała z modelem user-centric zamiast pro rata."},
+  {n:"Spotify",       v:0.0035, note:"Największa skala i najgłośniejszy spór o stawki — to wokół tej liczby toczy się debata o pro rata."},
+  {n:"SoundCloud",    v:0.0025, note:"Wprowadził rozliczenie fan-powered: pieniądze słuchacza idą do artystów, których faktycznie słucha."},
+  {n:"Pandora",       v:0.0013, note:"Model radiowy: słuchacz nie wybiera utworu, więc stawka za odtworzenie jest najniższa."},
+  {n:"YouTube Music", v:0.0012, note:"Najniższa stawka przy największym zasięgu — bo miliardy odtworzeń pochodzą od słuchaczy, którzy nic nie płacą."},
+];
+/* ======================= koniec bloku danych =============================== */
+
+const $=id=>document.getElementById(id);
+const nf=(v,d)=>v.toLocaleString("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtArpu = v => v<1 ? nf(v,2) : String(Math.round(v));
+const fmtStream = v => nf(v*1000,2);              // USD za 1000 odtworzeń
+const grosze = v => nf(v*CONFIG.usdPLN*100,2);    // groszy za JEDNO odtworzenie
+
+const PHASES = [
+  { data:DATA_ARPU,   fmt:fmtArpu,   unit:"USD / użytkownika / rok",
+    label:"Runda 1 · ile jesteś wart",
+    q:n=>`Czy <b>${n}</b> zarabia na użytkowniku <b>więcej</b> czy <b>mniej</b>?` },
+  { data:DATA_STREAM, fmt:fmtStream, unit:"USD / 1000 odtworzeń",
+    label:"Runda 2 · ile wart jest utwór",
+    q:n=>`Czy <b>${n}</b> płaci za odtworzenie <b>więcej</b> czy <b>mniej</b>?` }
+];
+
+let ph, deck, i, pts, stk, best, decks;
+
+const shuffle = a => [...a].sort(()=>Math.random()-.5);
+
+// Podzbiór puli: pozycje przypięte zawsze + losowa reszta do CONFIG.pytanNaRunde+1 pozycji
+// (N pozycji daje N-1 pytań, bo pierwsza jest tylko punktem odniesienia).
+function drawDeck(data){
+  const want=Math.min(data.length, CONFIG.pytanNaRunde+1);
+  const pinned=data.filter(d=>d.pin);
+  const rest=shuffle(data.filter(d=>!d.pin));
+  return shuffle([...pinned, ...rest].slice(0, Math.max(2, want)));
+}
+function totalQuestions(){ return (decks[0].length-1)+(decks[1].length-1); }
+
+function start(){
+  ph=0; pts=0; stk=0; best=0;
+  decks=[drawDeck(DATA_ARPU), drawDeck(DATA_STREAM)];
+  $("end").style.display="none"; $("interlude").style.display="none";
+  startPhase();
+}
+function startPhase(){
+  deck=decks[ph];
+  i=0;
+  const p=PHASES[ph];
+  document.body.classList.toggle("p2", ph===1);
+  $("phaseLbl").textContent=p.label;
+  $("phaseLbl").className="phase"+(ph===1?" p2":"");
+  $("lu").textContent=p.unit; $("ru").textContent=p.unit;
+  $("tot").textContent=totalQuestions();
+  $("game").style.display="block"; $("interlude").style.display="none";
+  show();
+}
+function askedSoFar(){ return ph===0 ? i : (decks[0].length-1)+i; }
+function show(){
+  const p=PHASES[ph];
+  $("rnd").textContent=askedSoFar()+1; $("pts").textContent=pts; $("stk").textContent=stk;
+  $("ln").textContent=deck[i].n;   $("lv").textContent=p.fmt(deck[i].v);
+  $("rn").textContent=deck[i+1].n; $("rv").textContent="?";
+  $("qtext").innerHTML=p.q(deck[i+1].n);
+  $("fb").style.display="none"; $("guessBtns").style.display="flex";
+}
+function guess(up){
+  const p=PHASES[ph], cur=deck[i], nxt=deck[i+1];
+  const correct = up ? nxt.v>cur.v : nxt.v<cur.v;
+  $("rv").textContent=p.fmt(nxt.v);
+  if(correct){ pts++; stk++; best=Math.max(best,stk); } else stk=0;
+  $("pts").textContent=pts; $("stk").textContent=stk;
+  $("fbRes").textContent = correct ? "✓ Trafione!" : "✗ Pudło.";
+  $("fbRes").className = "res "+(correct?"ok":"bad");
+  $("fbNote").textContent = ph===1
+    ? `${nxt.note} To ok. ${grosze(nxt.v)} grosza za jedno odtworzenie.`
+    : nxt.note;
+  $("guessBtns").style.display="none";
+  $("fb").style.display="block";
+}
+function finishPhase(){
+  if(ph===0){
+    $("game").style.display="none";
+    $("interlude").style.display="block";
+  } else {
+    $("game").style.display="none";
+    $("endPts").textContent=pts+" / "+totalQuestions();
+    $("endStk").textContent=best;
+    renderCalc();
+    $("end").style.display="block";
+  }
+}
+function renderCalc(){
+  const wage=Math.max(0, Number($("wage").value)||0);
+  const usd=wage/CONFIG.usdPLN;
+  $("calcBody").innerHTML=[...DATA_STREAM]
+    .sort((a,b)=>b.v-a.v)
+    .map(d=>{
+      const plays=d.v>0 ? Math.round(usd/d.v) : 0;
+      return `<tr><td>${d.n}</td><td>${fmtStream(d.v)}</td>`+
+             `<td>${plays.toLocaleString("pl-PL")}</td></tr>`;
+    }).join("");
+}
+$("bUp").onclick=()=>guess(true);
+$("bDown").onclick=()=>guess(false);
+$("bNext").onclick=()=>{
+  i++;
+  if(i>=deck.length-1) finishPhase(); else show();
+};
+$("bPhase2").onclick=()=>{ ph=1; startPhase(); };
+$("wage").oninput=renderCalc;
+$("bAgain").onclick=start;
+$("wage").value=CONFIG.placaMinPLN;
+
+// Runda 3: podział puli praw między ludzi, dostawców muzyki z generatora i platformę
+function renderFlood(){
+  const a=+$("ai").value/100, own=$("own").checked, Z=ZALEW;
+  $("oAi").textContent=Math.round(a*100)+"%";
+  // pro rata: pula dzielona według udziału w WSZYSTKICH odtworzeniach
+  const aiPro=Z.tloOdtworzenia*a;
+  // user-centric: abonament każdego słuchacza dzielony według JEGO odtworzeń
+  const aiUc=Z.tloUzytkownicy*a;
+  const split=ai=>{
+    const plat=own ? ai*Z.platformaZatrzymuje : 0;
+    return {human:1-ai, ai:ai-plat, plat};
+  };
+  const pct=v=>Math.round(v*100)+"%";
+  for(const [id,ai] of [["Pro",aiPro],["Uc",aiUc]]){
+    const s=split(ai);
+    $("bar"+id).innerHTML=
+      `<span style="width:${s.human*100}%;background:var(--accent)"></span>`+
+      `<span style="width:${s.ai*100}%;background:var(--accent2)"></span>`+
+      `<span style="width:${s.plat*100}%;background:var(--muted)"></span>`;
+    $("lbl"+id).textContent=`twórcy-ludzie ${pct(s.human)} puli`+
+      (ai>0 ? ` · generator ${pct(s.ai)}`+(own?` · platforma ${pct(s.plat)}`:"") : "");
+  }
+}
+function showFlood(on){
+  $("flood").style.display=on?"block":"none";
+  $("game").style.display=on?"none":"block";
+  $("end").style.display="none"; $("interlude").style.display="none";
+  if(on){ renderFlood(); window.scrollTo(0,0); } else start();
+}
+$("fanTxt").textContent=`w tle: ${Math.round(ZALEW.tloUzytkownicy*100)}% abonentów i `+
+  `${Math.round(ZALEW.tloOdtworzenia*100)}% odtworzeń; uważni: reszta`;
+$("ai").oninput=renderFlood;
+$("own").onchange=renderFlood;
+$("bFlood").onclick=()=>{ history.replaceState(null,"","#zalew"); showFlood(true); };
+$("bFloodBack").onclick=()=>{ history.replaceState(null,"",location.pathname); showFlood(false); };
+start();
+if(location.hash==="#zalew") showFlood(true);
+</script>
+</body>
+</html>

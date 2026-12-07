@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ten sam dzień, dwa zegary — czas zegarowy i czas bezczasowy</title>
+<style>
+  :root{
+    --bg:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --border:rgba(11,11,11,.10); --accent:#2a78d6; --truth:#e34948; --plan:#d9d8d0;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d0d0d; --card:#1a1a19; --ink:#fff; --ink2:#c3c2b7;
+      --border:rgba(255,255,255,.10); --accent:#3987e5; --truth:#e66767; --plan:#3a3a37; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:1.35rem;margin:.2rem 0 .1rem}
+  h2{font-size:1.05rem;margin:0 0 6px}
+  .sub{color:var(--ink2);font-size:.92rem;margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:14px;margin-bottom:12px}
+  .muted{color:var(--ink2);font-size:.92rem;margin:4px 0}
+  .clock{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+  .tl{display:grid;grid-template-columns:repeat(17,1fr);gap:2px;margin:8px 0 2px}
+  .tl i{height:22px;border-radius:3px;border:1px solid var(--border);display:block}
+  .tl i.work{background:var(--accent);border-color:var(--accent)}
+  .tl i.plan{background:var(--plan)}
+  .tl i.care{background:var(--truth);border-color:var(--truth)}
+  .tl i.now{outline:2px solid var(--ink);outline-offset:1px}
+  .ax{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted)}
+  .lg{display:flex;gap:10px;flex-wrap:wrap;font-size:.8rem;color:var(--ink2);margin-top:6px}
+  .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid var(--border)}
+  .push{border-left:4px solid var(--accent);background:var(--bg);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:.95rem}
+  .push.bad{border-left-color:var(--truth)}
+  .push small{display:block;color:var(--muted);font-size:.75rem;margin-bottom:2px}
+  .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  button{flex:1;padding:13px 8px;font-size:1rem;font-weight:700;border-radius:10px;
+    border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;min-height:50px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button small{display:block;font-weight:400;font-size:.78rem;opacity:.8}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:10px}
+  td,th{padding:6px 4px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums}
+  td:first-child,th:first-child{text-align:left}
+  th{font-weight:600;color:var(--ink2);font-size:.8rem}
+  details{margin-top:6px} summary{cursor:pointer;font-weight:600}
+  details p{color:var(--ink2);font-size:.92rem}
+  .foot{color:var(--muted);font-size:.8rem;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🕹️ Ten sam dzień, dwa zegary</h1>
+  <p class="sub">Osiem zadań, dwa porządki czasu · Społeczeństwo sieci</p>
+
+  <div class="card" id="main"></div>
+
+  <div class="card">
+    <details>
+      <summary>Po co ta gra? (debriefing)</summary>
+      <p><b>Godzin pracy było tyle samo.</b> W obu dniach zrobiłeś albo zrobiłaś osiem zadań po
+      godzinie. Zmieniło się to, jak te godziny leżą w dniu: jeden blok albo wiele kawałków,
+      z których każdy coś przerywa.</p>
+      <p><b>Czas bezczasowy</b> u Castellsa to nie brak czasu, tylko inny porządek: wszystko
+      może przyjść o każdej porze i oczekuje odpowiedzi od razu. Kolejność dnia przestaje
+      obowiązywać.</p>
+      <p><b>Dało się bronić.</b> Kto odkładał zadania, zachował dłuższe kawałki wolnego czasu
+      i zapłacił opóźnieniem. Kogo stać na taką odpowiedź, a kogo nie?</p>
+      <p><b>Praca, której licznik nie liczy.</b> W wersji z obowiązkami opiekuńczymi dochodzą
+      trzy godziny, których nie ma w żadnej statystyce czasu pracy. Badania budżetów czasu
+      pokazują podobny obraz: nie pracujemy dłużej niż kiedyś, ale presję czasu odczuwamy
+      nierówno.</p>
+    </details>
+  </div>
+
+  <p class="foot">Dzień, zadania i godziny są modelowe. Nic nie jest zapisywane ani wysyłane.
+  Społeczeństwo sieci · AGH.</p>
+</div>
+
+<script>
+"use strict";
+// === PARAMETRY (edytuj tutaj) ===
+const H0=7, H1=23;                              // dzień od 7:00 do 23:00, sloty godzinne
+const ARR=[8,9,11,13,15,17,20,22];              // dzień 2: godziny nadejścia ośmiu zadań
+const PLAN1={7:"śniadanie",8:"dojazd",17:"zakupy",18:"kolacja",19:"siłownia",20:"film",21:"film",23:"sen"};
+const PLAN2={7:"śniadanie",9:"siłownia",11:"zakupy",13:"obiad ze znajomą",15:"spacer",18:"kolacja",20:"film",21:"film",23:"sen"};
+const CARE={8:"odprowadzenie dziecka do przedszkola",17:"odbiór dziecka z przedszkola",19:"kolacja i kąpiel dziecka"};
+const SENDERS=["klientka","kolega z zespołu","szef projektu","klient","koleżanka z zespołu","klientka","szef projektu","klient"];
+// =================================
+const $=id=>document.getElementById(id);
+let S;
+function newState(care){ return {phase:"intro",care:!!care,d1:0,h:H0,queue:[],slots:{},delays:[],night:0,arrIdx:0}; }
+function getS(){ return S; }
+const hh=h=>(h%24)+":00";
+
+function day1slots(n){ const s={};
+  for(let h=H0;h<=H1;h++){ if(S.care&&CARE[h]) s[h]="care";
+    else if(h>=9&&h<=16) s[h]=(h-9<n)?"work":"free"; else s[h]=PLAN1[h]?"plan":"free"; }
+  return s; }
+function tl(slots,now){ let h=`<div class="tl">`;
+  for(let x=H0;x<=H1;x++) h+=`<i class="${slots[x]||""}${x===now?" now":""}"></i>`;
+  return h+`</div><div class="ax"><span>7</span><span>11</span><span>15</span><span>19</span><span>23</span></div>`; }
+function blocks(slots){ let b=0,prev=false;
+  for(let x=H0;x<=H1;x++){ const w=slots[x]==="work"; if(w&&!prev) b++; prev=w; } return b; }
+function longestFree(slots){ let best=0,cur=0;
+  for(let x=H0;x<=H1;x++){ if(slots[x]==="work"){ cur=0; } else { cur++; best=Math.max(best,cur); } } return best; }
+function plan2(h){ return S.care&&CARE[h]?CARE[h]:PLAN2[h]||""; }
+
+// przesuwa zegar dnia 2 do najbliższej godziny, w której trzeba coś zdecydować
+function advance(){
+  while(S.h<=H1){
+    const care=S.care&&CARE[S.h], arrives=ARR.includes(S.h);
+    if(arrives||(S.queue.length&&!care)) return;
+    S.slots[S.h]=care?"care":PLAN2[S.h]?"plan":"free"; S.h++;
+  }
+  S.night=S.queue.length; S.queue.forEach((a,i)=>S.delays.push(24+i-a)); S.queue=[]; S.phase="end";
+}
+function fill(kind){ S.slots[S.h]=kind; S.h++; advance(); }
+
+function render(){
+  let h="";
+  if(S.phase==="intro"){
+    h=`<p class="muted">Masz do zrobienia osiem zadań, każde zajmuje godzinę. Przeżyjesz z nimi
+      ten sam dzień dwa razy.</p>
+      <p class="muted"><b>Dzień pierwszy:</b> zadania przychodzą po kolei, między 9 a 17.<br>
+      <b>Dzień drugi:</b> przychodzą o dowolnej porze i każde czeka na odpowiedź od razu.</p>
+      <div class="btns"><button class="primary" data-a="start">Gram</button>
+      <button data-a="startCare">Gram z dzieckiem<small>z obowiązkami opiekuńczymi</small></button></div>`;
+  } else if(S.phase==="d1"){
+    const hour=9+S.d1;
+    h=`<h2>Dzień pierwszy: czas zegarowy</h2><div class="clock">${hh(hour)}</div>`+tl(day1slots(S.d1),hour)+
+      `<div class="push"><small>zadanie ${S.d1+1} z 8</small>Kolejne zadanie leży na biurku. Poprzednie jest skończone.</div>
+      <div class="btns"><button class="primary" data-a="d1">Robię zadanie</button></div>`;
+  } else if(S.phase==="d1end"){
+    h=`<h2>Dzień pierwszy: 17:00</h2>`+tl(day1slots(8))+
+      `<div class="push">Osiem zadań zrobionych. Wychodzisz z pracy i do końca dnia nikt niczego od ciebie nie chce${S.care?", poza dzieckiem":""}.</div>
+      <div class="btns"><button class="primary" data-a="d2">Dzień drugi: te same zadania ▸</button></div>`;
+  } else if(S.phase==="d2"){
+    const arrives=ARR.includes(S.h), care=S.care&&CARE[S.h], p=plan2(S.h);
+    h=`<h2>Dzień drugi: czas bezczasowy</h2><div class="clock">${hh(S.h)}</div>`+tl(S.slots,S.h)+
+      `<p class="muted">W planie na tę godzinę: <b>${p||"nic, wolne"}</b>${S.queue.length?` · zaległe zadania: <b>${S.queue.length}</b>`:""}</p>`;
+    if(arrives){
+      h+=`<div class="push${care?" bad":""}"><small>powiadomienie · zadanie ${S.arrIdx+1} z 8</small>Pisze ${SENDERS[S.arrIdx]}: „Masz chwilę? Potrzebuję tego teraz”.${care?" Masz dziecko na rękach.":""}</div><div class="btns">`+
+        (care?"":`<button class="primary" data-a="now">Robię od razu</button>`)+
+        `<button data-a="defer">${care?"Odkładam, teraz się nie da":"Odkładam"}</button></div>`;
+    } else {
+      h+=`<div class="push bad"><small>przypomnienie</small>Czekają na ciebie zaległe zadania: ${S.queue.length}.</div>
+        <div class="btns"><button class="primary" data-a="catch">Nadrabiam jedno</button>
+        <button data-a="stay">${p?"Zostaję przy planie":"Odpoczywam"}</button></div>`;
+    }
+  } else {
+    const s1=day1slots(8), s2=S.slots;
+    const broken=Object.keys(s2).filter(x=>s2[x]==="work"&&PLAN2[x]).length;
+    const avg=S.delays.reduce((a,b)=>a+b,0)/8;
+    const cell=x=>String(x).replace(".",",");
+    h=`<h2>Ten sam dzień, dwa zegary</h2><p class="muted">Dzień pierwszy</p>`+tl(s1)+
+      `<p class="muted">Dzień drugi${S.night?` (do tego ${S.night} h po północy)`:""}</p>`+tl(s2)+
+      `<div class="lg"><span><i style="background:var(--accent)"></i>praca</span>
+      <span><i style="background:var(--plan)"></i>własny plan</span>${S.care?`<span><i style="background:var(--truth)"></i>opieka</span>`:""}
+      <span><i></i>wolne</span></div>
+      <table><tr><th></th><th>Dzień 1</th><th>Dzień 2</th></tr>
+      <tr><td>Godziny pracy</td><td>8</td><td>8</td></tr>
+      <tr><td>Ile razy siadasz do pracy</td><td>1</td><td>${blocks(s2)+(S.night?1:0)}</td></tr>
+      <tr><td>Plany przerwane przez pracę</td><td>0</td><td>${broken}</td></tr>
+      <tr><td>Najdłuższy czas bez pracy (h)</td><td>${longestFree(s1)}</td><td>${longestFree(s2)}</td></tr>
+      <tr><td>Średnie opóźnienie odpowiedzi (h)</td><td>0</td><td>${cell(avg.toFixed(1))}</td></tr>
+      <tr><td>Godziny pracy po północy</td><td>0</td><td>${S.night}</td></tr>`+
+      (S.care?`<tr><td>Opieka: praca, której licznik nie liczy (h)</td><td>3</td><td>3</td></tr>`:"")+`</table>
+      <div class="push">Godzin pracy jest tyle samo. Co się zmieniło?</div>
+      <div class="btns"><button data-a="restart">Jeszcze raz</button></div>`;
+  }
+  $("main").innerHTML=h;
+}
+function act(a){
+  if(a==="start"||a==="startCare"){ S=newState(a==="startCare"); S.phase="d1"; }
+  else if(a==="restart"){ S=newState(false); }
+  else if(a==="d1"&&S.phase==="d1"){ S.d1++; if(S.d1===8) S.phase="d1end"; }
+  else if(a==="d2"&&S.phase==="d1end"){ S.phase="d2"; S.h=H0; advance(); }
+  else if(S.phase==="d2"){
+    const arrives=ARR.includes(S.h), care=S.care&&CARE[S.h];
+    if(a==="now"&&arrives&&!care){ S.arrIdx++; S.delays.push(0); fill("work"); }
+    else if(a==="defer"&&arrives){ S.arrIdx++; S.queue.push(S.h); fill(care?"care":PLAN2[S.h]?"plan":"free"); }
+    else if(a==="catch"&&!arrives&&S.queue.length&&!care){ S.delays.push(S.h-S.queue.shift()); fill("work"); }
+    else if(a==="stay"&&!arrives){ fill(PLAN2[S.h]?"plan":"free"); }
+    else return;
+  }
+  render();
+}
+document.addEventListener("click",e=>{ const t=e.target.closest("[data-a]"); if(t) act(t.dataset.a); });
+S=newState(false); render();
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skąd naprawdę przychodzi twój internet? — geoquiz</title>
+<style>
+  :root{
+    --bg:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --border:rgba(11,11,11,.10); --accent:#2a78d6; --truth:#e34948;
+    --land:#e7e6e0; --coast:#c3c2b7; --sea:#f3f4f2;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d0d0d; --card:#1a1a19; --ink:#fff; --ink2:#c3c2b7;
+      --border:rgba(255,255,255,.10); --accent:#3987e5; --truth:#e66767;
+      --land:#2c2c2a; --coast:#4a4a46; --sea:#161615; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+  .wrap{max-width:640px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:1.3rem;margin:.2rem 0 .1rem}
+  .sub{color:var(--ink2);font-size:.92rem;margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:14px;margin-bottom:12px}
+  .prog{display:flex;justify-content:space-between;font-size:.9rem;color:var(--ink2);margin-bottom:8px}
+  .prog b{color:var(--ink)}
+  .q{font-size:1.02rem;font-weight:600;margin:0 0 10px}
+  svg{width:100%;height:auto;display:block;border-radius:10px;background:var(--sea);
+    touch-action:manipulation;cursor:crosshair}
+  .hint{font-size:.85rem;color:var(--muted);margin-top:6px;text-align:center}
+  .btns{display:flex;gap:8px;margin-top:10px}
+  button{flex:1;padding:13px;font-size:1rem;font-weight:700;border-radius:10px;
+    border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;min-height:50px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.35}
+  .fb{border-radius:12px;padding:12px;margin-top:10px;display:none;font-size:.95rem;
+    background:var(--bg);border:1px solid var(--border)}
+  .fb .res{font-weight:700}
+  .fb .note{color:var(--ink2);margin-top:4px}
+  .end{display:none;text-align:center}
+  .end .big{font-size:2.4rem;font-weight:700}
+  .end p{color:var(--ink2);text-align:left}
+  .legend{display:flex;gap:16px;justify-content:center;font-size:.82rem;color:var(--ink2);margin-top:6px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+  .foot{color:var(--muted);font-size:.78rem;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🕹️ Skąd naprawdę przychodzi twój internet?</h1>
+  <p class="sub">Geografia „przestrzeni przepływów” · Społeczeństwo sieci, spotkanie 6</p>
+
+  <div class="card" id="game">
+    <div class="prog">
+      <span>pytanie <b id="rnd">1</b>/<b id="tot">8</b></span>
+      <span>punkty: <b id="pts">0</b></span>
+    </div>
+    <p class="q" id="q"></p>
+    <svg id="map" viewBox="0 14 1000 400" aria-label="Mapa świata (poglądowa)"></svg>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>twój strzał</span>
+      <span><i style="background:var(--truth)"></i>prawdziwa lokalizacja</span>
+    </div>
+    <div class="hint" id="hint">Dotknij mapy, żeby postawić pinezkę.</div>
+    <div class="btns">
+      <button class="primary" id="bOk" disabled>Zatwierdź strzał</button>
+      <button id="bNext" style="display:none">Dalej →</button>
+    </div>
+    <div class="fb" id="fb">
+      <div class="res" id="fbRes"></div>
+      <div class="note" id="fbNote"></div>
+    </div>
+  </div>
+
+  <div class="card end" id="end">
+    <div>Twój wynik</div>
+    <div class="big" id="endPts"></div>
+    <p><b>Puenta:</b> „chmura” i „przestrzeń przepływów” mają adresy — konkretne budynki,
+    kable, tanią energię i strefy podatkowe. Castells: przestrzeń przepływów nie znosi
+    geografii, tylko układa ją na nowo — wokół węzłów infrastruktury, nie wokół ludzi.</p>
+    <p><b>Do dyskusji:</b> co decyduje o lokalizacji tych węzłów? Kto na tej mapie
+    zyskuje, a kto jest tylko „terenem tranzytowym”?</p>
+    <div class="btns"><button class="primary" id="bAgain">Zagraj jeszcze raz</button></div>
+  </div>
+
+  <p class="foot">Mapa poglądowa; lokalizacje wg stanu na ~2024 (sprawdź przed zajęciami — dane w kodzie
+  strony, łatwo je zaktualizować). Społeczeństwo sieci · AGH.</p>
+</div>
+
+<script>
+"use strict";
+// === PYTANIA (edytuj tutaj; stan ~2024) ===
+const QUESTIONS=[
+ {q:"Serwery, z których polscy operatorzy serwują Netflixa. Gdzie stoją?",
+  lat:52.23, lon:21.01, name:"Warszawa",
+  note:"Netflix stawia serwery cache (Open Connect) bezpośrednio u operatorów i w punktach wymiany ruchu — film płynie z twojego miasta, nie z Kalifornii."},
+ {q:"Pierwsze wielkie europejskie centrum danych Mety (Facebooka), otwarte w 2013 r. Gdzie?",
+  lat:65.58, lon:22.15, name:"Luleå, Szwecja",
+  note:"Tuż pod kołem podbiegunowym: tania energia wodna i arktyczne powietrze do chłodzenia serwerów. Geografia chmury = geografia prądu."},
+ {q:"Gdzie TikTok buduje centrum danych, w którym mają zostać dane Europejczyków („Project Clover”)?",
+  lat:53.35, lon:-6.26, name:"Dublin, Irlandia",
+  note:"Odpowiedź na presję regulacyjną UE: dane Europejczyków mają nie opuszczać Europy. Irlandia = niskie podatki + siedziby big techu."},
+ {q:"Największy punkt wymiany ruchu internetowego na świecie (DE-CIX). W którym mieście?",
+  lat:50.11, lon:8.68, name:"Frankfurt nad Menem",
+  note:"Setki sieci łączą się w jednym miejscu. Frankfurt, Amsterdam, Londyn — internet „spotyka się” w kilku europejskich piwnicach."},
+ {q:"Transatlantycki kabel MAREA (Microsoft + Meta) — gdzie wychodzi na ląd po europejskiej stronie?",
+  lat:43.26, lon:-2.93, name:"Bilbao, Hiszpania",
+  note:"~6600 km światłowodu na dnie Atlantyku. Prawie cały ruch międzykontynentalny płynie kablami podmorskimi, nie satelitami."},
+ {q:"Największe zagłębie komercyjnej moderacji treści dla zachodnich platform. Które miasto?",
+  lat:14.60, lon:120.98, name:"Manila, Filipiny",
+  note:"Tysiące osób przegląda najdrastyczniejsze treści internetu za kilka dolarów za godzinę (S. Roberts, „Behind the Screen”). Czysty feed ma swoją geografię pracy."},
+ {q:"Główne centrum danych Wikipedii. Gdzie stoi?",
+  lat:39.04, lon:-77.49, name:"Ashburn, Wirginia (USA)",
+  note:"„Data Center Alley” pod Waszyngtonem — przez okolice Ashburn przechodzi znaczna część światowego ruchu. Nawet niekomercyjna encyklopedia mieszka w stolicy chmury."},
+ {q:"Centrum danych Google'a chłodzone wodą morską z Bałtyku. Gdzie?",
+  lat:60.57, lon:27.20, name:"Hamina, Finlandia",
+  note:"Dawna papiernia przerobiona na serwerownię — infrastruktura przemysłowa XX w. staje się infrastrukturą informacjonalizmu."},
+];
+// ==========================================
+// Mapa poglądowa: uproszczone kontury [lon,lat]
+const LANDS=[
+[[-168,66],[-158,58],[-140,60],[-131,55],[-125,49],[-124,40],[-117,33],[-110,24],[-105,20],[-96,16],[-90,13],[-85,11],[-83,9],[-79,9],[-83,14],[-90,18],[-97,26],[-91,29],[-84,30],[-81,25],[-80,27],[-76,35],[-70,42],[-60,46],[-53,47],[-56,52],[-61,56],[-64,60],[-70,60],[-78,62],[-85,66],[-95,68],[-110,72],[-128,70],[-140,70],[-155,71]],
+[[-45,60],[-53,65],[-56,72],[-50,78],[-38,80],[-25,72],[-32,66]],
+[[-81,9],[-79,2],[-81,-5],[-77,-12],[-70,-18],[-71,-30],[-73,-40],[-73,-50],[-68,-55],[-64,-55],[-62,-45],[-58,-34],[-52,-32],[-48,-27],[-40,-22],[-38,-15],[-35,-8],[-42,-3],[-50,0],[-60,5],[-64,10],[-72,12],[-77,9]],
+[[-6,35],[3,37],[11,37],[20,32],[30,31],[34,27],[37,21],[40,15],[43,11],[51,12],[46,2],[40,-10],[35,-20],[32,-29],[27,-34],[20,-35],[15,-28],[12,-18],[13,-8],[9,-1],[9,4],[3,6],[-5,5],[-13,9],[-17,15],[-16,21],[-10,29]],
+[[-9,36],[-9,43],[-4,48],[0,49],[3,51],[7,54],[10,54],[14,54],[19,55],[21,57],[24,59],[23,61],[25,64],[27,67],[28,70],[33,69],[40,67],[55,69],[68,70],[78,73],[95,76],[110,77],[130,72],[150,70],[170,67],[178,65],[170,60],[162,56],[157,50],[150,54],[142,53],[135,45],[129,36],[122,31],[114,23],[108,15],[105,9],[100,6],[98,10],[95,16],[91,22],[87,20],[81,14],[77,8],[73,17],[69,22],[63,25],[58,24],[57,20],[52,16],[45,13],[43,15],[39,21],[35,28],[34,32],[36,36],[31,37],[27,37],[23,38],[19,40],[16,41],[13,45],[10,43],[4,43],[0,40],[-2,37],[-6,36]],
+[[5,58],[5,62],[12,65],[17,68],[21,69],[23,66],[21,64],[17,61],[12,58],[8,58]],
+[[10,44],[13,44],[15,41],[18,40],[16,38],[15,40],[12,42]],
+[[-5,50],[-6,53],[-5,56],[-3,59],[-2,57],[0,53],[1,51]],
+[[-10,52],[-10,54],[-8,55],[-6,54],[-6,52]],
+[[-22,64],[-18,66],[-14,65],[-18,63]],
+[[130,31],[132,34],[136,35],[140,36],[141,40],[143,44],[141,45],[139,41],[136,37],[133,34],[130,32]],
+[[95,5],[99,3],[104,-3],[106,-6],[102,-2],[97,2]],
+[[109,-2],[109,2],[113,5],[117,6],[119,2],[116,-2],[112,-3]],
+[[105,-7],[110,-7],[114,-8],[110,-8]],
+[[131,-1],[136,-2],[141,-3],[146,-6],[148,-9],[143,-8],[137,-5],[132,-3]],
+[[120,18],[122,16],[121,13],[124,11],[125,7],[122,7],[120,10],[119,14]],
+[[114,-22],[113,-26],[115,-34],[124,-33],[129,-32],[132,-32],[138,-35],[143,-39],[147,-38],[150,-37],[153,-30],[153,-25],[146,-19],[143,-13],[137,-12],[132,-11],[126,-14],[122,-17]],
+[[167,-45],[170,-43],[173,-41],[175,-37],[173,-35],[172,-40],[168,-44]],
+[[44,-25],[45,-20],[47,-15],[50,-13],[49,-19],[47,-24]],
+];
+const $=id=>document.getElementById(id);
+const W=1000,H=500;
+const px=(lon,lat)=>[ (lon+180)/360*W, (90-lat)/180*H ];
+function havKm(a1,o1,a2,o2){
+  const r=Math.PI/180, R=6371;
+  const dA=(a2-a1)*r, dO=(o2-o1)*r;
+  const h=Math.sin(dA/2)**2+Math.cos(a1*r)*Math.cos(a2*r)*Math.sin(dO/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+const SVGNS="http://www.w3.org/2000/svg";
+function el(tag,attrs){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+const map=$("map");
+function drawMap(){
+  map.innerHTML="";
+  for(const poly of LANDS){
+    const d="M"+poly.map(([lo,la])=>px(lo,la).map(v=>v.toFixed(1)).join(",")).join("L")+"Z";
+    map.appendChild(el("path",{d,fill:"var(--land)",stroke:"var(--coast)","stroke-width":"1"}));
+  }
+  layer=el("g",{}); map.appendChild(layer);
+}
+let layer, order, qi, pts, guess=null, locked=false;
+function start(){
+  order=[...QUESTIONS].sort(()=>Math.random()-.5);
+  qi=0; pts=0;
+  $("end").style.display="none"; $("game").style.display="block";
+  show();
+}
+function show(){
+  guess=null; locked=false;
+  $("rnd").textContent=qi+1; $("tot").textContent=order.length; $("pts").textContent=pts;
+  $("q").textContent=order[qi].q;
+  $("hint").textContent="Dotknij mapy, żeby postawić pinezkę.";
+  $("bOk").disabled=true; $("bOk").style.display="block"; $("bNext").style.display="none";
+  $("fb").style.display="none";
+  layer.innerHTML="";
+}
+map.addEventListener("click",e=>{
+  if(locked) return;
+  const r=map.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*W;
+  const y=14+(e.clientY-r.top)/r.height*400;
+  guess={x,y, lon:x/W*360-180, lat:90-y/H*180};
+  layer.innerHTML="";
+  layer.appendChild(el("circle",{cx:x,cy:y,r:7,fill:"var(--accent)",stroke:"#fff","stroke-width":"2"}));
+  $("bOk").disabled=false;
+  $("hint").textContent="Możesz jeszcze poprawić pinezkę — albo zatwierdź.";
+});
+$("bOk").onclick=()=>{
+  if(!guess) return;
+  locked=true;
+  const Q=order[qi];
+  const [tx,ty]=px(Q.lon,Q.lat);
+  const d=Math.round(havKm(guess.lat,guess.lon,Q.lat,Q.lon));
+  const score=Math.max(0,Math.round(100-d/60));
+  pts+=score; $("pts").textContent=pts;
+  layer.appendChild(el("line",{x1:guess.x,y1:guess.y,x2:tx,y2:ty,
+    stroke:"var(--truth)","stroke-width":"1.5","stroke-dasharray":"5 4"}));
+  layer.appendChild(el("circle",{cx:tx,cy:ty,r:7,fill:"var(--truth)",stroke:"#fff","stroke-width":"2"}));
+  $("fbRes").textContent=`${Q.name} — pudło o ${d.toLocaleString("pl-PL")} km → +${score} pkt`;
+  $("fbNote").textContent=Q.note;
+  $("fb").style.display="block";
+  $("bOk").style.display="none"; $("bNext").style.display="block";
+  $("hint").textContent="";
+};
+$("bNext").onclick=()=>{
+  qi++;
+  if(qi>=order.length){
+    $("game").style.display="none"; $("end").style.display="block";
+    $("endPts").textContent=pts+" / "+order.length*100;
+  } else show();
+};
+$("bAgain").onclick=start;
+drawMap(); start();
+</script>
+</body>
+</html>
