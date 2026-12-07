@@ -50,20 +50,24 @@
   .hist b.A{color:var(--sA)} .hist b.B{color:var(--sB)}
   details{margin-top:6px} summary{cursor:pointer;font-weight:600}
   details p{color:var(--ink2);font-size:.92rem}
+  .note{font-size:.8rem;color:var(--muted);margin:4px 0 0}
   .foot{color:var(--muted);font-size:.8rem;margin-top:18px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>🕹️ Wyścig standardów</h1>
-  <p class="sub">Symulator path dependency (urna Polyi) · Nowy instytucjonalizm, spotkanie 9</p>
+  <p class="sub">Symulator path dependency (urna Pólyi) · Nowy instytucjonalizm, spotkanie 9</p>
 
   <div class="card mission">
     Dwa standardy — <b style="color:var(--sA)">A</b> i <b style="color:var(--sB)">B</b> —
     są <b>identycznie dobre</b> i startują z równymi szansami. Każdy nowy użytkownik
     wybiera częściej ten, który ma już większy udział. (Suwakiem „przewaga jakości B”
     możesz później sprawdzić, co się dzieje, gdy B jest lepszy.) Dodawaj użytkowników i patrz,
-    kto wygra. Potem kliknij <b>„Zagraj od nowa"</b> — i porównaj wyniki rozgrywek.
+    kto wygra i po którym użytkowniku wynik był już przesądzony. Potem kliknij
+    <b>„Zagraj od nowa”</b> — i porównaj wyniki rozgrywek. Przycisk <b>„Kampania”</b>
+    daje przegrywającemu 20 użytkowników naraz: sprawdź, czy da się odwrócić wynik
+    na początku i pod koniec rozgrywki.
   </div>
 
   <div class="card">
@@ -79,9 +83,15 @@
       <button class="primary" id="bAll">▶ do końca</button>
       <button id="bNew">↺ Zagraj od nowa</button>
     </div>
+    <div class="btns">
+      <button id="bCamp">📣 Kampania: +20 dla przegrywającego</button>
+    </div>
     <label>Siła sprzężenia zwrotnego (α) <output id="oA">1.5</output></label>
-    <input type="range" id="alpha" min="0.5" max="2" step="0.1" value="1.5">
-    <div class="alpha-hint"><span>&lt;1: wyrównywanie</span><span>1: udziały zastygają losowo</span><span>&gt;1: zwycięzca bierze wszystko</span></div>
+    <input type="range" id="alpha" min="0" max="2" step="0.1" value="1.5">
+    <div class="alpha-hint"><span>0: brak sprzężenia</span><span>1: proporcjonalnie</span><span>2: zwycięzca bierze wszystko</span></div>
+    <p class="note">α&nbsp;=&nbsp;0: udział nie ma wpływu, wynik zawsze blisko 50 : 50. α&nbsp;&lt;&nbsp;1: udziały ciążą ku wyrównaniu.
+    α&nbsp;=&nbsp;1: udziały zastygają na losowym poziomie. α&nbsp;&gt;&nbsp;1: lider rośnie szybciej niż proporcjonalnie, aż do dominacji (lock-in).
+    Zmiana suwaka w trakcie rozgrywki zaczyna ją od nowa.</p>
     <label>Przewaga jakości B <output id="oQ">0%</output></label>
     <input type="range" id="qual" min="0" max="30" step="5" value="0">
     <div class="alpha-hint"><span>0%: standardy równie dobre</span><span>B lepszy o tyle procent</span></div>
@@ -95,20 +105,21 @@
 
   <div class="card">
     <b style="font-size:.9rem">Historia rozgrywek</b>
-    <ol class="hist" id="hist"><li style="color:var(--muted)">— jeszcze żadnej —</li></ol>
+    <ol class="hist" id="hist"><li data-empty="1" style="color:var(--muted)">— jeszcze żadnej —</li></ol>
   </div>
 
   <div class="card">
     <details>
       <summary>O co tu chodzi?</summary>
-      <p>To <b>urna Polyi</b>: prawdopodobieństwo wyboru standardu rośnie z jego udziałem
+      <p>To <b>urna Pólyi</b>: prawdopodobieństwo wyboru standardu rośnie z jego udziałem
       w rynku. Reguły każdej rozgrywki są <b>identyczne</b> — a wyniki różne, bo liczy się
-      <b>przypadkowa przewaga z pierwszych rund</b>. Przy α = 1 udziały szybko zastygają,
-      ale na losowym poziomie: raz 85 : 15, raz 55 : 45. Przy α powyżej 1 działają
+      <b>przypadkowa przewaga z pierwszych rund</b>. Każdy standard ma na starcie
+      po 5 „pierwszych użytkowników”, więc pierwsze kliknięcia nie przesądzają od razu.
+      Przy α = 1 udziały zastygają, ale na losowym poziomie: raz 75 : 25, raz 55 : 45. Przy α powyżej 1 działają
       <b>rosnące przychody</b>: każdy kolejny użytkownik wzmacnia lidera bardziej niż
       proporcjonalnie i przypadkowa przewaga zamienia się w trwałą dominację (lock-in).
       To jest path dependency: <i>history matters</i>.</p>
-      <p><b>Do dyskusji:</b> czy zwycięski standard był „lepszy"? Ustaw przewagę jakości B
+      <p><b>Do dyskusji:</b> czy zwycięski standard był „lepszy”? Ustaw przewagę jakości B
       na 10% i zagraj kilka razy: jak często mimo to wygrywa A? Co w realnym świecie
       gra rolę pierwszych losowań (QWERTY, VHS vs Betamax, Windows)? Które instytucje
       działają jak α&lt;1 — wyrównują szanse (interoperacyjność, prawo antymonopolowe,
@@ -121,51 +132,80 @@
 
 <script>
 "use strict";
-const LIMIT=300;
+const LIMIT=300, START=5, CAMP=20;
 const $=id=>document.getElementById(id);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-let a,b,order,shareHist,runNo=0,timer=null,finished=false;
-
+let a,b,order,shareHist,runNo=0,timer=null,finished=false,campaigns=[];
 function reset(){
-  a=1;b=1;order=[];shareHist=[50];finished=false;runNo++;
+  a=START;b=START;order=[];shareHist=[50];finished=false;campaigns=[];
   stop(); $("verdict").style.display="none";
   render();
+}
+function push(pick){
+  if(pick==="A")a++;else b++;
+  order.push(pick);
+  shareHist.push(100*(a-START)/order.length);
+  if(order.length>=LIMIT) finish();
 }
 function addOne(){
   if(order.length>=LIMIT) return;
   const al=+$("alpha").value;
   const q=1+(+$("qual").value)/100;
   const pA=Math.pow(a,al)/(Math.pow(a,al)+q*Math.pow(b,al));
-  const pick=Math.random()<pA?"A":"B";
-  if(pick==="A")a++;else b++;
-  order.push(pick);
-  shareHist.push(100*(a-1)/(a-1+b-1||1));
-  if(order.length>=LIMIT) finish();
+  push(Math.random()<pA?"A":"B");
 }
 function add(n){ for(let i=0;i<n && order.length<LIMIT;i++) addOne(); render(); }
+function campaign(){
+  if(finished||order.length>=LIMIT) return;
+  const loser = a<b ? "A" : b<a ? "B" : (Math.random()<.5?"A":"B");
+  campaigns.push({at:order.length,to:loser});
+  for(let i=0;i<CAMP && order.length<LIMIT;i++) push(loser);
+  render();
+}
+// Numer użytkownika, od którego lider już się nie zmienił.
+function decidedAt(){
+  let x=0,y=0,lead=null,at=0;
+  order.forEach((p,i)=>{
+    if(p==="A")x++;else y++;
+    const l = x>y?"A":y>x?"B":null;
+    if(l!==lead){ lead=l; at=i+1; }
+  });
+  return lead ? at : null;
+}
 function finish(){
-  finished=true; stop();
-  const shA=Math.round(100*(a-1)/LIMIT), winner=a>b?"A":"B", sh=Math.max(shA,100-shA);
+  finished=true; stop(); runNo++;
+  const shA=Math.round(100*(a-START)/LIMIT), sh=Math.max(shA,100-shA);
+  const winner = a>b?"A":b>a?"B":null;
+  const dec=decidedAt();
   const v=$("verdict"); v.style.display="block";
-  const qv=+$("qual").value;
+  const qv=+$("qual").value, al=(+$("alpha").value).toFixed(1);
   const cond=qv?`B był lepszy o ${qv}%.`:"Te same reguły, ten sam start.";
-  v.textContent = sh<60
-    ? `⚖️ Bez wyraźnego zwycięzcy: ${winner} prowadzi ${sh}% : ${100-sh}%. ${cond} Zagraj od nowa i porównaj.`
-    : `🏁 Wygrał standard ${winner} — ${sh}% : ${100-sh}%. ${cond} Zagraj od nowa i porównaj.`;
+  const decTxt = dec ? ` Prowadzenie ${winner} nie zmieniło się od ${dec}. użytkownika.` : "";
+  const campTxt = campaigns.length ? ` Kampania: ${campaigns.map(c=>`dla ${c.to} po ${c.at}. użytkowniku`).join(", ")}.` : "";
+  v.textContent = !winner
+    ? `⚖️ Remis 50% : 50%. ${cond}${campTxt} Zagraj od nowa i porównaj.`
+    : sh<60
+    ? `⚖️ Bez wyraźnego zwycięzcy: ${winner} prowadzi ${sh}% : ${100-sh}%.${decTxt} ${cond}${campTxt} Zagraj od nowa i porównaj.`
+    : `🏁 Wygrał standard ${winner} — ${sh}% : ${100-sh}%.${decTxt} ${cond}${campTxt} Zagraj od nowa i porównaj.`;
   const h=$("hist");
-  if(runNo===1||h.firstElementChild&&h.firstElementChild.style.color) h.innerHTML="";
+  if(h.firstElementChild&&h.firstElementChild.dataset.empty) h.innerHTML="";
   const li=document.createElement("li");
-  li.innerHTML=`Rozgrywka ${runNo} (α=${(+$("alpha").value).toFixed(1)}${qv?`, B lepszy o ${qv}%`:""}): ${sh<60?"prowadzi":"wygrał"} <b class="${winner}">${winner}</b> — ${sh}%`;
+  const params=`α=${al}${qv?`, B lepszy o ${qv}%`:""}${campaigns.length?`, kampania po ${campaigns.map(c=>c.at).join(", ")}`:""}`;
+  li.innerHTML = winner
+    ? `Rozgrywka ${runNo} (${params}): ${sh<60?"prowadzi":"wygrał"} <b class="${winner}">${winner}</b> — ${sh}%, przesądzone od ${dec}. użytkownika`
+    : `Rozgrywka ${runNo} (${params}): remis`;
   h.prepend(li);
+  render();
 }
 function stop(){ if(timer){clearInterval(timer);timer=null;} $("bAll").textContent="▶ do końca"; }
 function render(){
-  const n=order.length, shA=n? (a-1)/n*100 : 50;
+  const n=order.length, shA=n? (a-START)/n*100 : 50;
   $("barA").style.width=shA+"%"; $("barB").style.width=(100-shA)+"%";
   $("barA").textContent = shA>12 ? "A" : ""; $("barB").textContent = shA<88 ? "B" : "";
   $("lblA").textContent="A: "+Math.round(shA)+"%";
   $("lblB").textContent="B: "+Math.round(100-shA)+"%";
   $("cnt").textContent="użytkownicy: "+n+"/"+LIMIT;
+  $("bCamp").disabled = finished || n>=LIMIT;
   const strip=$("strip");
   strip.innerHTML="";
   const colA=css("--sA"), colB=css("--sB");
@@ -185,6 +225,15 @@ function drawChart(){
   }
   const n=shareHist.length;if(n<2)return;
   const x=i=>L+(W-L-R)*i/(LIMIT), y=v=>T+(H-T-Bm)*(1-v/100);
+  if(finished){
+    const d=decidedAt();
+    if(d){
+      ctx.strokeStyle=css("--muted");ctx.setLineDash([3,3]);ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x(d),T);ctx.lineTo(x(d),H-Bm);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=css("--muted");ctx.textAlign="left";ctx.font="11px system-ui";
+      ctx.fillText("przesądzone: "+d,Math.min(x(d)+4,W-R-80),H-6);
+    }
+  }
   ctx.strokeStyle=css("--sA");ctx.lineWidth=2;ctx.beginPath();
   shareHist.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
   ctx.stroke();
@@ -200,8 +249,11 @@ $("bAll").onclick=()=>{
   $("bAll").textContent="⏸ pauza";
 };
 $("bNew").onclick=reset;
-$("alpha").oninput=e=>$("oA").textContent=(+e.target.value).toFixed(1);
-$("qual").oninput=e=>$("oQ").textContent=e.target.value+"%";
+$("bCamp").onclick=campaign;
+// Zmiana parametru w trakcie rozgrywki zaczyna ją od nowa, żeby wynik odpowiadał ustawieniom.
+const restartIfRunning=()=>{ if(order.length>0 && !finished) reset(); };
+$("alpha").oninput=e=>{$("oA").textContent=(+e.target.value).toFixed(1); restartIfRunning();};
+$("qual").oninput=e=>{$("oQ").textContent=e.target.value+"%"; restartIfRunning();};
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
 reset();
 </script>
